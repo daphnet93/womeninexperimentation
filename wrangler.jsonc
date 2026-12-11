@@ -3,6 +3,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "womeninexperimentation",
+  // The Women in Experimentation Cloudflare account
+  "account_id": "809e27ba6a9bd9ab22dd1836c81ad70c",
   "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./dist",

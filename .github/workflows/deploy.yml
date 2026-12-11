@@ -1,0 +1,39 @@
+# Builds the site and deploys it to Cloudflare (Women in Experimentation account).
+# Runs on every push to main, every night (so past events roll over), and on demand.
+#
+# One-time setup: add a Cloudflare API token as a GitHub secret named CLOUDFLARE_API_TOKEN
+# (GitHub → Settings → Secrets and variables → Actions → New repository secret).
+# Create the token in Cloudflare with the "Edit Cloudflare Workers" template,
+# limited to the Women in Experimentation account.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *' # 03:17 UTC daily
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Deploy to Cloudflare
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

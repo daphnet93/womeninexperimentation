@@ -1,10 +1,10 @@
 # Women in Experimentation website
 
 The website for [Women in Experimentation](https://www.womeninexperimentation.com): a fast, static site built with
-[Astro](https://astro.build), stored on GitHub and hosted on Cloudflare Pages.
+[Astro](https://astro.build), stored on GitHub and hosted on Cloudflare.
 
-Every change pushed to GitHub is built and published automatically. If a change breaks the build, Cloudflare keeps the
-previous version live, so you can't take the site down by accident.
+Every change pushed to GitHub is built and published automatically. If a change breaks the build, the previous version
+stays live, so you can't take the site down by accident.
 
 ---
 
@@ -44,27 +44,26 @@ To add a cover image, upload it to `src/assets/events/` and point to it in the e
 
 ---
 
-## Setting up Cloudflare Pages (one time)
+## How publishing works
 
-1. In the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git**.
-2. Authorise GitHub and pick the `womeninexperimentation` repository.
-3. Build settings:
-   - **Production branch:** `main`
-   - **Framework preset:** Astro
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-   - Node version comes from `.nvmrc` (22), so no environment variable is needed.
-4. **Save and Deploy.** You'll get a `*.pages.dev` address to check the site before switching the domain.
+The site runs on **Cloudflare Workers** (static assets) in the **Women in Experimentation** Cloudflare account.
+GitHub Actions (`.github/workflows/deploy.yml`) builds and deploys it:
 
-Every other branch and pull request gets its own preview URL, which is handy for reviewing bigger changes.
+- on every push to `main`,
+- every night at 03:17 UTC, so past events move to "Past events" on their own,
+- on demand: GitHub → **Actions → Deploy → Run workflow**.
 
-### Nightly rebuild (so past events roll over)
+You can follow each deploy, or see why one failed, under the repository's **Actions** tab.
 
-The site is static, so "upcoming" vs "past" is decided when it's built. `.github/workflows/nightly-rebuild.yml`
-rebuilds it every night:
+### One-time setup
 
-1. Cloudflare Pages → project → **Settings → Builds → Deploy hooks** → add a hook for `main`, copy the URL.
-2. GitHub → repository **Settings → Secrets and variables → Actions** → new secret `CLOUDFLARE_DEPLOY_HOOK` with that URL.
+1. In Cloudflare, create an API token: **My Profile → API Tokens → Create Token → Edit Cloudflare Workers** template,
+   with **Account Resources** set to *Women in Experimentation*.
+2. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, named `CLOUDFLARE_API_TOKEN`,
+   with the token as its value.
+
+The account is fixed in `wrangler.jsonc` (`account_id`), so the site can't end up in another Cloudflare account.
+The site is live at `https://womeninexperimentation.women-in-experimentation.workers.dev` until the domain is moved.
 
 ### Moving the domain from Squarespace
 
@@ -72,8 +71,9 @@ rebuilds it every night:
    **Check that any email records (MX, SPF/DKIM TXT) came across** before going further.
 2. Cloudflare shows two nameservers. In Squarespace → **Domains → womeninexperimentation.com → DNS → Nameservers**,
    switch to custom nameservers and paste Cloudflare's. This can take a few hours to go live.
-3. In the Pages project → **Custom domains**, add `www.womeninexperimentation.com` and `womeninexperimentation.com`.
-   Cloudflare creates the DNS records and SSL certificate for you.
+3. In **Workers & Pages → womeninexperimentation → Settings → Domains & Routes → Add → Custom domain**, add
+   `www.womeninexperimentation.com` and `womeninexperimentation.com`. Cloudflare creates the DNS records and SSL
+   certificate for you.
 4. Once the new site is live on the domain, cancel the Squarespace website plan, **but keep the domain registration**
    (or transfer it to Cloudflare Registrar later).
 
