@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found">
+  <section class="nf dark">
+    <div class="container">
+      <p class="eyebrow">Error 404</p>
+      <h1>This variant <span class="gradient-text">didn’t win.</span></h1>
+      <p class="lede">The page you’re looking for doesn’t exist (any more). Let’s get you back to the control.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="/">Back to the homepage <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="/events/">See events</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    min-height: 70vh;
+    display: grid;
+    align-items: center;
+    padding-block: 6rem;
+    background:
+      radial-gradient(circle at 80% 20%, rgba(215, 40, 80, 0.4), transparent 40%),
+      radial-gradient(circle at 10% 90%, rgba(35, 74, 225, 0.5), transparent 45%),
+      var(--navy);
+  }
+  .nf .lede {
+    margin-bottom: 2rem;
+  }
+</style>

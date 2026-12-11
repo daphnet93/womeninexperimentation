@@ -1,0 +1,190 @@
+---
+import { Image } from 'astro:assets';
+import { type EventEntry, eventDateLabel, dateBadge, formatLabel } from '../lib/events';
+
+interface Props {
+  event: EventEntry;
+  past?: boolean;
+}
+const { event, past = false } = Astro.props;
+const { data } = event;
+const badge = dateBadge(event);
+const href = `/events/${event.id}/`;
+---
+
+<article class:list={['event-card', { past }]}>
+  <a href={href} class="media" tabindex="-1" aria-hidden="true">
+    {
+      data.image ? (
+        <Image src={data.image} alt="" widths={[480, 800]} sizes="(max-width: 700px) 100vw, 400px" />
+      ) : (
+        <div class="media-fallback" />
+      )
+    }
+    {
+      badge ? (
+        <span class="badge">
+          <span class="badge-day">{badge.day}</span>
+          <span class="badge-month">{badge.month}</span>
+        </span>
+      ) : (
+        <span class="badge badge-tbd">TBD</span>
+      )
+    }
+  </a>
+  <div class="body">
+    <div class="meta">
+      <span class="chip">{data.type}</span>
+      <span class="chip">{formatLabel[data.format]}</span>
+      {data.price && !past && <span class="chip">{data.price}</span>}
+    </div>
+    <h3><a href={href}>{data.title}</a></h3>
+    <p class="when">{eventDateLabel(event)}{data.time && ` · ${data.time}`}{data.format !== 'online' && ` · ${data.location}`}</p>
+    <p class="summary">{data.summary}</p>
+    <a href={href} class="more" aria-hidden="true" tabindex="-1">{past ? 'Read more' : 'View event'} <span>→</span></a>
+  </div>
+</article>
+
+<style>
+  .event-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .event-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 2px rgba(11, 14, 46, 0.06),
+      0 24px 50px -18px rgba(11, 14, 46, 0.3);
+  }
+
+  .media {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--navy);
+  }
+
+  .media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+
+  .event-card:hover .media img {
+    transform: scale(1.04);
+  }
+
+  .past .media img {
+    filter: grayscale(0.6);
+  }
+
+  .media-fallback {
+    width: 100%;
+    height: 100%;
+    background: var(--gradient);
+  }
+
+  .badge {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    display: grid;
+    place-items: center;
+    min-width: 3.6rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 14px;
+    background: var(--white);
+    color: var(--ink);
+    line-height: 1;
+    box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.4);
+  }
+
+  .badge-day {
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+
+  .badge-month {
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--magenta);
+  }
+
+  .badge-tbd {
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--magenta);
+  }
+
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.5rem 1.6rem 1.6rem;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+
+  h3 {
+    margin-bottom: 0.4rem;
+    font-size: 1.3rem;
+  }
+
+  h3 a {
+    text-decoration: none;
+  }
+
+  /* make the whole card clickable */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .when {
+    margin-bottom: 0.75rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--magenta);
+  }
+
+  .summary {
+    flex: 1;
+    font-size: 0.98rem;
+    color: var(--ink-soft);
+  }
+
+  .more {
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .more span {
+    display: inline-block;
+    transition: transform 0.2s;
+  }
+
+  .event-card:hover .more span {
+    transform: translateX(4px);
+  }
+</style>

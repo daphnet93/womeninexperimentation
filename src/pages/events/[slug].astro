@@ -1,0 +1,350 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getEvents, isUpcoming, eventDateLabel, formatLabel, type EventEntry } from '../../lib/events';
+import { links, site } from '../../config';
+
+export const getStaticPaths = (async () => {
+  const { all } = await getEvents();
+  return all.map((event) => ({ params: { slug: event.id }, props: { event } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  event: EventEntry;
+}
+
+const { event } = Astro.props;
+const { data } = event;
+const { Content } = await render(event);
+const upcoming = isUpcoming(event);
+const ogImage = data.image ? (await getImage({ src: data.image, width: 1200, height: 630, format: 'jpg' })).src : undefined;
+
+const attendanceMode = {
+  online: 'https://schema.org/OnlineEventAttendanceMode',
+  'in-person': 'https://schema.org/OfflineEventAttendanceMode',
+  hybrid: 'https://schema.org/MixedEventAttendanceMode',
+}[data.format];
+
+const jsonLd = data.start
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: data.title,
+      description: data.summary,
+      startDate: data.start.toISOString(),
+      ...(data.end && { endDate: data.end.toISOString() }),
+      eventAttendanceMode: attendanceMode,
+      eventStatus: 'https://schema.org/EventScheduled',
+      location:
+        data.format === 'online'
+          ? { '@type': 'VirtualLocation', url: data.registrationUrl ?? `${site.url}/events/${event.id}/` }
+          : { '@type': 'Place', name: data.location, address: data.location },
+      organizer: { '@type': 'Organization', name: site.name, url: site.url },
+      ...(ogImage && { image: new URL(ogImage, site.url).href }),
+      ...(data.registrationUrl && /free/i.test(data.price) && {
+        offers: { '@type': 'Offer', url: data.registrationUrl, price: 0, priceCurrency: 'EUR', availability: 'https://schema.org/InStock' },
+      }),
+    }
+  : undefined;
+---
+
+<Base title={data.title} description={data.summary} image={ogImage} jsonLd={jsonLd}>
+  <section class="event-hero dark">
+    <div class="container">
+      <a class="back" href="/events/">← All events</a>
+      <div class="hero-meta">
+        <span class="chip">{data.type}</span>
+        <span class="chip">{formatLabel[data.format]}</span>
+        {upcoming ? <span class="chip">{data.price}</span> : <span class="chip">Past event</span>}
+      </div>
+      <h1>{data.title}</h1>
+      <p class="lede">{data.summary}</p>
+    </div>
+  </section>
+
+  <section class="section event-main">
+    <div class="container event-grid">
+      <div>
+        {
+          data.image && (
+            <Image
+              class="cover"
+              src={data.image}
+              alt={data.imageAlt}
+              widths={[700, 1100, 1400]}
+              sizes="(max-width: 960px) 100vw, 720px"
+              loading="eager"
+            />
+          )
+        }
+        {
+          !upcoming && (
+            <p class="notice">
+              This event has already taken place. <a href="/events/">See upcoming events →</a>
+            </p>
+          )
+        }
+        <div class="prose">
+          <Content />
+        </div>
+
+        {
+          data.speakers.length > 0 && (
+            <div class="speakers">
+              <h2>Speakers</h2>
+              <ul>
+                {data.speakers.map((s) => (
+                  <li>
+                    <span class="avatar" aria-hidden="true">
+                      {s.name
+                        .split(' ')
+                        .map((w) => w[0])
+                        .slice(0, 2)
+                        .join('')}
+                    </span>
+                    <span>
+                      {s.url ? (
+                        <a href={s.url} target="_blank" rel="noopener">
+                          <strong>{s.name}</strong>
+                        </a>
+                      ) : (
+                        <strong>{s.name}</strong>
+                      )}
+                      {s.title && <span class="muted">{s.title}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </div>
+
+      <aside class="details card" aria-label="Event details">
+        <dl>
+          <div>
+            <dt>Date</dt>
+            <dd>{eventDateLabel(event)}</dd>
+          </div>
+          {
+            data.time && (
+              <div>
+                <dt>Time</dt>
+                <dd>{data.time}</dd>
+              </div>
+            )
+          }
+          <div>
+            <dt>Where</dt>
+            <dd>{data.location}</dd>
+          </div>
+          <div>
+            <dt>Price</dt>
+            <dd>{data.price}</dd>
+          </div>
+          {
+            data.partners.length > 0 && (
+              <div>
+                <dt>Together with</dt>
+                <dd>{data.partners.join(', ')}</dd>
+              </div>
+            )
+          }
+        </dl>
+        {
+          upcoming ? (
+            <div class="actions">
+              {data.registrationUrl && (
+                <a class="btn btn-primary" href={data.registrationUrl} target="_blank" rel="noopener">
+                  {data.registrationLabel} <span class="arrow" aria-hidden="true">→</span>
+                </a>
+              )}
+              {data.start && (
+                <a class="btn btn-ghost" href={`/events/${event.id}.ics`} download>
+                  Add to calendar
+                </a>
+              )}
+            </div>
+          ) : (
+            <div class="actions">
+              <a class="btn btn-primary" href={links.joinSlack} target="_blank" rel="noopener">
+                Hear about the next one <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          )
+        }
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .event-hero {
+    padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 6rem);
+    background:
+      radial-gradient(circle at 90% 0%, rgba(215, 40, 80, 0.45), transparent 40%),
+      radial-gradient(circle at 0% 120%, rgba(35, 74, 225, 0.55), transparent 45%),
+      var(--navy);
+  }
+
+  .event-hero h1 {
+    max-width: 20ch;
+    font-size: clamp(2.2rem, 5vw, 4rem);
+  }
+
+  .back {
+    display: inline-block;
+    margin-bottom: 2rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .back:hover {
+    color: var(--white);
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .event-main {
+    padding-top: 0;
+  }
+
+  .event-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+
+  .cover {
+    width: 100%;
+    margin-top: -3rem;
+    margin-bottom: 2.5rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .notice {
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-sm);
+    background: var(--paper-2);
+    font-weight: 600;
+  }
+
+  .details {
+    position: sticky;
+    top: 6rem;
+    margin-top: -3rem;
+    padding: 1.75rem;
+  }
+
+  .details dl {
+    margin: 0 0 1.5rem;
+  }
+
+  .details dl div {
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .details dl div:first-child {
+    padding-top: 0;
+  }
+
+  .details dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .details dd {
+    margin: 0.2rem 0 0;
+    font-weight: 700;
+  }
+
+  .actions {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .speakers {
+    margin-top: 3rem;
+  }
+
+  .speakers h2 {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+  }
+
+  .speakers ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .speakers li {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .speakers li > span:last-child {
+    display: grid;
+    line-height: 1.35;
+  }
+
+  .speakers .muted {
+    font-size: 0.9rem;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--gradient);
+    color: var(--white);
+    font-weight: 800;
+  }
+
+  @media (max-width: 960px) {
+    .event-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .details {
+      position: static;
+      margin-top: 0;
+      grid-row: 1;
+    }
+
+    .cover {
+      margin-top: 0;
+    }
+
+    .event-main {
+      padding-top: 2rem;
+    }
+  }
+</style>

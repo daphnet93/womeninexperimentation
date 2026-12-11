@@ -1,0 +1,7 @@
+# Cloudflare Pages redirects: https://developers.cloudflare.com/pages/configuration/redirects/
+# Old Squarespace URLs → new pages
+/home            /                 301
+/join            /personal-brand/#join  301
+/programs        /personal-brand/  301
+/cart            /                 301
+/summit          /events/2026-summit/  302

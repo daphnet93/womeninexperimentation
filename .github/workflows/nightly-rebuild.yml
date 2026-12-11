@@ -1,0 +1,24 @@
+# Rebuilds the site every night so events move from "Upcoming" to "Past" on their own.
+# Setup (one time): in Cloudflare Pages → your project → Settings → Builds → Deploy hooks,
+# create a hook for the production branch, then add its URL in GitHub as a repository secret
+# named CLOUDFLARE_DEPLOY_HOOK (Settings → Secrets and variables → Actions).
+name: Nightly rebuild
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # 03:17 UTC daily
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages deploy hook
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "CLOUDFLARE_DEPLOY_HOOK secret not set; skipping."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK"

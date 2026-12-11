@@ -1,0 +1,96 @@
+---
+import Base from '../../layouts/Base.astro';
+import EventCard from '../../components/EventCard.astro';
+import { getEvents } from '../../lib/events';
+import { links } from '../../config';
+
+const { upcoming, past } = await getEvents();
+---
+
+<Base
+  title="Events"
+  description="Free summits, sessions and meetups from Women in Experimentation, the community for women in experimentation, CRO and growth."
+>
+  <section class="page-hero dark">
+    <div class="container">
+      <p class="eyebrow">Events</p>
+      <h1>Learn, meet and <span class="gradient-text">get on stage.</span></h1>
+      <p class="lede">
+        We keep as much as we can free, so it’s accessible to all. Join the Slack to hear about new events first.
+      </p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href={links.joinSlack} target="_blank" rel="noopener">
+          Join the community <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="btn btn-ghost" href={links.newsletter} target="_blank" rel="noopener">Get the newsletter</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="list-title">Upcoming</h2>
+      {
+        upcoming.length > 0 ? (
+          <div class="event-grid">
+            {upcoming.map((event) => (
+              <EventCard event={event} />
+            ))}
+          </div>
+        ) : (
+          <p class="lede">New events are being planned. Join the Slack or the newsletter to hear first.</p>
+        )
+      }
+
+      {
+        past.length > 0 && (
+          <>
+            <h2 class="list-title past-title">Past events</h2>
+            <div class="event-grid">
+              {past.map((event) => (
+                <EventCard event={event} past />
+              ))}
+            </div>
+          </>
+        )
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(4rem, 8vw, 6.5rem);
+    background:
+      radial-gradient(circle at 85% 10%, rgba(215, 40, 80, 0.45), transparent 40%),
+      radial-gradient(circle at 10% 110%, rgba(35, 74, 225, 0.5), transparent 45%),
+      var(--navy);
+  }
+
+  .page-hero .lede {
+    margin-bottom: 2rem;
+  }
+
+  .list-title {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    margin-bottom: 1.75rem;
+  }
+
+  .past-title {
+    margin-top: clamp(3.5rem, 7vw, 5.5rem);
+  }
+
+  .event-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 400px) {
+    .event-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

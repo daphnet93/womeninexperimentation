@@ -1,0 +1,428 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { links, stats } from '../config';
+import daphne from '../assets/images/daphne.jpg';
+import lucia from '../assets/images/lucia.jpg';
+
+const companies = ['BBC', 'Samsung', 'CXL', 'Booking.com'];
+
+const modules = [
+  {
+    title: 'Find your Ikigai & positioning',
+    text: "Discover the overlap between what you love, what you're great at, and what the market needs so you can stand out in a crowded industry. Learn how to create your proposition and how to stand out by being truly yourself.",
+  },
+  {
+    title: 'Create content that you’re proud of',
+    text: 'Move from "I don\'t know what to say" to a clear strategy with an unlimited idea backlog. Learn the "Value-First" editing process that turns your thoughts into scroll-stopping hooks and engaging posts.',
+  },
+  {
+    title: 'Build your confidence',
+    text: 'Learn specific strategies to quiet your inner critic and stay consistent, even when the algorithm is tough or the "hate" (and praise) starts coming.',
+  },
+  {
+    title: 'A profile as an optimized landing page',
+    text: 'Stop chasing opportunities and start attracting them. Move beyond the "digital CV" mindset. We teach you how to treat your LinkedIn profile like a high-converting landing page that builds authority and captures interest while you sleep.',
+  },
+];
+
+const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community access', 'Direct exercises to build your proposition'];
+---
+
+<Base
+  title="Personal Brand cohort"
+  description="A live cohort from the founders of Women in Experimentation. Become the recognizable expert you were meant to be: positioning, content, confidence and a LinkedIn profile that works for you."
+>
+  <section class="pb-hero dark">
+    <div class="container pb-hero-grid">
+      <div>
+        <p class="eyebrow">Personal Brand · Live cohort</p>
+        <h1>Become the <span class="gradient-text">recognizable expert</span> you were meant to be.</h1>
+        <p class="lede">And please, do one thing: stop waiting for permission.</p>
+        <ul class="checks">
+          <li>Learn about your why and how to share an intentional image with the world</li>
+          <li>Become confident and understand those ‘little voices’ in your head</li>
+          <li>Build a better network, grow your career and take charge</li>
+        </ul>
+        <a class="btn btn-primary" href="#join">Build your personal brand <span class="arrow" aria-hidden="true">↓</span></a>
+      </div>
+      <div class="price-card">
+        <p class="price-label">Live cohort</p>
+        <p class="price">€199</p>
+        <ul>
+          {included.slice(1).map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="trusted">
+    <div class="container trusted-inner">
+      <p>Trusted by people working at</p>
+      <ul>
+        {companies.map((c) => <li>{c}</li>)}
+        <li class="and-more">and more…</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Stop being invisible</p>
+        <h2>You do the work. Somebody else gets seen.</h2>
+      </div>
+      <div class="problems">
+        <article class="card problem reveal">
+          <h3>Your value is hidden</h3>
+          <p>
+            You do the work. You get the results. But when promotions or high-profile projects come around, you’re
+            skipped over. You’re seen as the "helpful assistant" who takes the notes and loads the dishwasher, rather than
+            the expert leader who drives the strategy. You’ve been taught to wait until you’re "ready" or have permission
+            to speak up, while your expertise is questioned faster than your male peers.
+          </p>
+          <p class="result"><strong>The result:</strong> your career is stagnant because your value is hidden.</p>
+        </article>
+        <article class="card problem reveal">
+          <h3>Being ‘cringy’ is the investment to pay</h3>
+          <p>
+            You know you should be posting on LinkedIn, but the thought of hitting "Post" fills you with dread. You
+            struggle with imposter syndrome, fear of looking stupid, or the belief that you have nothing unique to say.
+            When you do post, you don't have a system, so you're inconsistent, the algorithm ignores you, and your efforts
+            feel like a waste of time.
+          </p>
+          <p class="result">
+            <strong>The result:</strong> you remain a "recreational LinkedIn-er" while others build the network and inbound
+            opportunities you want.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dark curriculum">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">What you’ll learn</p>
+        <h2>Stop visibility paralysis and being afraid of what others think.</h2>
+        <p class="lede">This isn’t about going viral or becoming a ‘guru’. It’s about you living your best life.</p>
+      </div>
+      <ol class="modules">
+        {
+          modules.map((m, i) => (
+            <li class="module reveal">
+              <span class="module-num">{i + 1}</span>
+              <div>
+                <h3>{m.title}</h3>
+                <p>{m.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="join">
+    <div class="container">
+      <div class="offer reveal">
+        <div>
+          <p class="eyebrow">Become who you are meant to be</p>
+          <h2>Join the next live cohort.</h2>
+          <ul class="checks">
+            {included.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="offer-cta">
+          <p class="price">€199</p>
+          <a class="btn btn-primary" href={links.personalBrandSignup}>Start with us <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section why">
+    <div class="container why-grid">
+      <div class="why-photos reveal">
+        <Image src={lucia} alt="Lucia van den Brink" widths={[300, 600]} sizes="260px" />
+        <Image src={daphne} alt="Daphne Tideman" widths={[300, 540]} sizes="260px" />
+      </div>
+      <div class="reveal">
+        <p class="eyebrow">Why we want to help you</p>
+        <h2>We built a {stats.members} community with our personal brands.</h2>
+        <p class="lede">
+          Lucia & Daphne are co-founders of Women in Experimentation: a {stats.members} powerful community built with the
+          help of their personal brands.
+        </p>
+        <p>
+          We’ve used the tactics we share to generate over €450,000 in revenue (Lucia) and build a newsletter to 2,800+
+          subscribers (Daphne) while she was paid to write other content as well.
+        </p>
+        <p>We didn’t achieve these goals by going viral, but by being the best we could give to the world.</p>
+        <p>
+          <strong>Our why?</strong> Helping people (especially women) grow and live the lives they are meant to live, by
+          taking small, humane, understandable steps.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pb-hero {
+    padding-block: clamp(4rem, 9vw, 7rem);
+    background:
+      radial-gradient(circle at 100% 0%, rgba(250, 113, 69, 0.4), transparent 40%),
+      radial-gradient(circle at 0% 100%, rgba(122, 59, 181, 0.55), transparent 45%),
+      var(--navy);
+  }
+
+  .pb-hero-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: center;
+  }
+
+  .checks {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 2.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .checks li {
+    position: relative;
+    padding-left: 2rem;
+  }
+
+  .checks li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    top: 0.1em;
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--gradient);
+    color: var(--white);
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+
+  .price-card {
+    padding: 2rem;
+    border-radius: var(--radius);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.6);
+    transform: rotate(-1.5deg);
+  }
+
+  .price-label {
+    margin-bottom: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--magenta);
+  }
+
+  .price {
+    margin: 0 0 1rem;
+    font-size: clamp(3rem, 6vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+
+  .price-card ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .price-card li {
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--line);
+    font-weight: 600;
+  }
+
+  .trusted {
+    padding-block: 2rem;
+    background: var(--paper-2);
+  }
+
+  .trusted-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem 2.5rem;
+  }
+
+  .trusted p {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .trusted ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    opacity: 0.8;
+  }
+
+  .trusted .and-more {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .problems {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .problem {
+    padding: clamp(1.75rem, 4vw, 2.5rem);
+  }
+
+  .problem p {
+    color: var(--ink-soft);
+  }
+
+  .problem .result {
+    margin: 1.5rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+  }
+
+  .modules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .module {
+    display: flex;
+    gap: 1.25rem;
+    padding: 1.75rem;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .module p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .module-num {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--gradient);
+    font-weight: 800;
+  }
+
+  .offer {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 2rem;
+    align-items: center;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    border-radius: calc(var(--radius) + 8px);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .offer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background: var(--gradient);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .offer .checks {
+    margin: 0;
+  }
+
+  .offer-cta {
+    text-align: center;
+  }
+
+  .why {
+    padding-top: 0;
+  }
+
+  .why-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: center;
+  }
+
+  .why-photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .why-photos img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--radius);
+  }
+
+  .why-photos img:last-child {
+    margin-top: 3rem;
+  }
+
+  @media (max-width: 960px) {
+    .pb-hero-grid,
+    .problems,
+    .modules,
+    .offer,
+    .why-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .price-card {
+      transform: none;
+    }
+  }
+</style>

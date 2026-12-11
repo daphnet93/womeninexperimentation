@@ -1,0 +1,32 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/images/wie-logo.png';
+
+interface Props {
+  withName?: boolean;
+}
+const { withName = true } = Astro.props;
+---
+
+<span class="logo">
+  <Image src={logo} alt="" width={84} height={30} loading="eager" />
+  {withName && <span class="logo-name">Women in<br />Experimentation</span>}
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .logo img {
+    width: 84px;
+    height: auto;
+  }
+  .logo-name {
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+</style>
