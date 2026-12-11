@@ -23,13 +23,14 @@ The site updates in about a minute.
 | Change the member quotes                        | `src/config.ts` → `testimonials`                  |
 | Change who runs WiE                             | `src/config.ts` → `founders` and `team`           |
 | Change homepage text                            | `src/pages/index.astro`                           |
-| Change the Personal Brand page                  | `src/pages/personal-brand.astro`                  |
+| Change the Speakers, Newsletter or About page   | `src/components/sections/` (shared with homepage) |
 | Add redirects from old URLs                     | `public/_redirects`                               |
 
 ### Adding a workshop
 
 All workshops live in one file: `src/data/workshops.ts`. Each one gets its own page at `/workshops/<slug>/`
-with a registration form, and a card on `/workshops/`, `/events/` and the homepage.
+with a registration form. The next upcoming workshop is shown at the top of `/events/` with its sign-up form,
+and past workshops are listed underneath with what people walked away with.
 
 1. Open `src/data/workshops.ts`, copy a whole workshop block (from `{` to the matching `},`) and paste it below.
 2. Change the fields. The comments in the file explain each one. The most important:
@@ -37,6 +38,8 @@ with a registration form, and a card on `/workshops/`, `/events/` and the homepa
    - `status`: `'draft'` (preview page only: not listed, hidden from Google, no form), `'open'` (form shown),
      `'closed'` (listed, but the form says registration has closed) or `'past'`.
    - `start` and `timezone`: e.g. `'2027-03-02T16:00'` and `'Europe/London'`. Visitors also see the time in their own timezone.
+   - Past workshops only need the basics: `slug`, `status: 'past'`, `title`, `start`, `timezone`, `abstract`,
+     `takeaways` and the `speaker`. The two at the bottom of the file show how.
 3. Speaker photo: upload a square image to `public/workshops/speakers/` and set `headshot: '/workshops/speakers/name.jpg'`.
    Partner logo: upload to `public/workshops/partners/` and set `logo: '/workshops/partners/convert.svg'`.
 4. Commit. If a field is missing or wrong, the build stops with a message saying which workshop and which field,
@@ -140,7 +143,8 @@ src/
   lib/                 Event and workshop helpers, .ics calendar generation
   layouts/Base.astro   <head>, SEO tags, header, footer
   components/          Header, Footer, Logo, EventCard, WorkshopCard, WorkshopRegistration
-  pages/               Home, events, workshops, .ics endpoints, personal brand, 404
+  components/sections/ Speakers, newsletter, about and sponsor blocks (homepage + their own pages)
+  pages/               Home, events (+ workshops), speakers, newsletter, about, .ics endpoints, 404
   styles/global.css    Brand tokens (colours from the logo), typography, buttons
 public/                Favicons, social image, _redirects, _headers, robots.txt
 ```

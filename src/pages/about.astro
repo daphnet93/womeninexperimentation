@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import AboutSection from '../components/sections/AboutSection.astro';
+import SponsorSection from '../components/sections/SponsorSection.astro';
+import { awards } from '../config';
+---
+
+<Base title="About" description="Who runs Women in Experimentation, the award-winning non-profit community for women in experimentation and CRO.">
+  <AboutSection level={1} />
+
+  <section class="section awards-section" aria-labelledby="awards-title">
+    <div class="container">
+      <h2 id="awards-title">Awards</h2>
+      <ul class="awards" role="list">
+        {awards.map((a) => <li>{a}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <SponsorSection />
+</Base>
+
+<style>
+  .awards-section {
+    padding-bottom: 0;
+  }
+
+  .awards-section h2 {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+  }
+
+  .awards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .awards li {
+    padding: 1.5rem;
+    border-left: 4px solid var(--violet);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    box-shadow: var(--shadow);
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+</style>

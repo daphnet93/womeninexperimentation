@@ -1,9 +1,9 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { allWorkshops, workshopIcs, type Workshop } from '../../lib/workshops';
+import { allWorkshops, workshopIcs, isPast, type Workshop } from '../../lib/workshops';
 
 export const getStaticPaths = (() =>
   allWorkshops
-    .filter((w) => w.status !== 'draft')
+    .filter((w) => w.status !== 'draft' && !isPast(w))
     .map((workshop) => ({ params: { slug: workshop.slug }, props: { workshop } }))) satisfies GetStaticPaths;
 
 export const GET: APIRoute<{ workshop: Workshop }> = ({ props }) =>

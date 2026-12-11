@@ -31,9 +31,12 @@ export async function getEvents() {
   return { all, upcoming, past };
 }
 
+/** The year in an undated event's dateLabel, e.g. "2026". */
+export const labelYear = (e: EventEntry) => e.data.dateLabel?.match(/\d{4}/)?.[0];
+
 function sortKey(e: EventEntry): number {
   if (e.data.start) return e.data.start.getTime();
-  const year = e.data.dateLabel?.match(/\d{4}/)?.[0];
+  const year = labelYear(e);
   return year ? Date.UTC(Number(year), 11, 31) : Number.MAX_SAFE_INTEGER;
 }
 

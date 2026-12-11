@@ -2,78 +2,170 @@
 import Base from '../../layouts/Base.astro';
 import EventCard from '../../components/EventCard.astro';
 import WorkshopCard from '../../components/WorkshopCard.astro';
+import WorkshopRegistration from '../../components/WorkshopRegistration.astro';
+import LocalTime from '../../components/LocalTime.astro';
+import NewsletterSection from '../../components/sections/NewsletterSection.astro';
 import { getEvents } from '../../lib/events';
-import { getListedWorkshops } from '../../lib/workshops';
-import { links } from '../../config';
+import {
+  getListedWorkshops,
+  ukDateLabel,
+  ukTimeLabel,
+  paragraphs,
+  speakerLine,
+  canRegister,
+} from '../../lib/workshops';
 
-const { upcoming, past } = await getEvents();
-const { upcoming: workshops } = getListedWorkshops();
+const { upcoming: upcomingEvents, past: pastEvents } = await getEvents();
+const { upcoming: upcomingWorkshops, past: pastWorkshops } = getListedWorkshops();
+
+const [next, ...laterWorkshops] = upcomingWorkshops;
+const pastSummits = pastEvents.filter((e) => e.data.type === 'Summit');
+const otherPastEvents = pastEvents.filter((e) => e.data.type !== 'Summit');
 ---
 
 <Base
   title="Events"
-  description="Free workshops, summits and meetups from Women in Experimentation, the community for women in experimentation, CRO and growth."
+  description="Free online workshops and the annual summit from Women in Experimentation, the community for women in experimentation, CRO and growth."
 >
   <section class="page-hero dark">
     <div class="container">
       <h1>Learn, meet and get on stage.</h1>
       <p class="lede">
-        We keep as much as we can free, so everyone can take part. Join the Slack to hear about new events first.
+        Free online workshops with people who do the work, and our annual summit. We keep as much as we can free, so
+        everyone can take part.
       </p>
-      <div class="btn-row">
-        <a class="btn btn-primary" href={links.joinSlack} target="_blank" rel="noopener">
-          Join the community <span class="arrow" aria-hidden="true">→</span>
-        </a>
-        <a class="btn btn-ghost" href={links.newsletter} target="_blank" rel="noopener">Get the newsletter</a>
-      </div>
     </div>
   </section>
 
-  <section class="section">
+  <!-- NEXT WORKSHOP ======================================================= -->
+  <section class="section next" aria-labelledby="next-title">
     <div class="container">
-      <h2 class="list-title">Upcoming</h2>
+      <h2 id="next-title" class="list-title">Next workshop</h2>
       {
-        workshops.length + upcoming.length > 0 ? (
-          <div class="event-grid">
-            {workshops.map((w) => (
-              <WorkshopCard workshop={w} />
-            ))}
-            {upcoming.map((event) => (
-              <EventCard event={event} />
-            ))}
+        next ? (
+          <div class="next-grid">
+            <article class="next-info">
+              <div class="chips">
+                <span class="chip">Workshop</span>
+                <span class="chip">Online{next.durationMinutes && `, ${next.durationMinutes} min`}</span>
+                {canRegister(next) && <span class="chip chip-open">Registration open</span>}
+              </div>
+              <h3 class="next-title">
+                <a href={`/workshops/${next.slug}/`}>{next.title}</a>
+              </h3>
+              <p class="next-when">
+                <strong>{ukDateLabel(next)}</strong>, {ukTimeLabel(next)} (UK time)
+                <LocalTime workshop={next} />
+              </p>
+              <p class="next-speaker">
+                With <strong>{next.speaker.name}</strong>
+                {speakerLine(next) && `, ${speakerLine(next)}`}
+              </p>
+              <p>{paragraphs(next.abstract)[0]}</p>
+              <h4>What you'll take away</h4>
+              <ul class="checks">
+                {next.takeaways.map((t) => (
+                  <li>{t}</li>
+                ))}
+              </ul>
+              <a class="details-link" href={`/workshops/${next.slug}/`}>
+                Full details, running order and speaker bio <span aria-hidden="true">→</span>
+              </a>
+            </article>
+            <div class="next-register">
+              <WorkshopRegistration workshop={next} level={3} />
+            </div>
           </div>
         ) : (
-          <p class="lede">New events are being planned. Join the Slack or the newsletter to hear first.</p>
+          <p class="lede empty">
+            The next workshop is being planned. Sign up for the newsletter below to hear about it first.
+          </p>
         )
       }
-      <p class="see-workshops"><a href="/workshops/">All workshops, including past ones</a></p>
 
       {
-        past.length > 0 && (
+        laterWorkshops.length + upcomingEvents.length > 0 && (
           <>
-            <h2 class="list-title past-title">Past events</h2>
-            <div class="event-grid">
-              {past.map((event) => (
-                <EventCard event={event} past />
+            <h2 class="list-title later-title">Also coming up</h2>
+            <ul class="card-grid" role="list">
+              {laterWorkshops.map((w) => (
+                <li>
+                  <WorkshopCard workshop={w} />
+                </li>
               ))}
-            </div>
+              {upcomingEvents.map((event) => (
+                <li>
+                  <EventCard event={event} />
+                </li>
+              ))}
+            </ul>
           </>
         )
       }
     </div>
   </section>
+
+  <!-- PAST ================================================================= -->
+  <section class="section past" aria-label="Past events">
+    <div class="container">
+      {
+        pastWorkshops.length > 0 && (
+          <>
+            <h2 class="list-title">Past workshops</h2>
+            <ul class="card-grid" role="list">
+              {pastWorkshops.map((w) => (
+                <li>
+                  <WorkshopCard workshop={w} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+
+      {
+        pastSummits.length > 0 && (
+          <>
+            <h2 class="list-title past-title">Past summits</h2>
+            <ul class="card-grid" role="list">
+              {pastSummits.map((event) => (
+                <li>
+                  <EventCard event={event} past />
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+
+      {
+        otherPastEvents.length > 0 && (
+          <>
+            <h2 class="list-title past-title">Other past events</h2>
+            <ul class="card-grid" role="list">
+              {otherPastEvents.map((event) => (
+                <li>
+                  <EventCard event={event} past />
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </div>
+  </section>
+
+  <NewsletterSection title="Hear about the next event first." />
 </Base>
 
 <style>
   .page-hero {
-    position: relative;
-    overflow: hidden;
-    padding-block: clamp(4rem, 8vw, 6.5rem);
+    padding-block: clamp(3.5rem, 7vw, 5.5rem);
     background: var(--navy);
   }
 
   .page-hero .lede {
-    margin-bottom: 2rem;
+    margin: 0;
   }
 
   .list-title {
@@ -81,23 +173,134 @@ const { upcoming: workshops } = getListedWorkshops();
     margin-bottom: 1.75rem;
   }
 
-  .see-workshops {
-    margin: 1.5rem 0 0;
-    font-weight: 600;
+  .past-title,
+  .later-title {
+    margin-top: clamp(3.5rem, 7vw, 5rem);
   }
 
-  .past-title {
-    margin-top: clamp(3.5rem, 7vw, 5.5rem);
+  .past {
+    padding-top: 0;
   }
 
-  .event-grid {
+  /* Next workshop -------------------------------------------------------- */
+  .next-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
   }
 
-  @media (max-width: 400px) {
-    .event-grid {
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .chip-open {
+    background: #e3f6ea;
+    color: #166534;
+  }
+
+  .next-title {
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    letter-spacing: -0.03em;
+  }
+
+  .next-title a {
+    text-decoration: none;
+  }
+
+  .next-title a:hover {
+    text-decoration: underline;
+  }
+
+  .next-when,
+  .next-speaker {
+    margin-bottom: 0.5rem;
+  }
+
+  .next-when {
+    color: var(--ink);
+  }
+
+  .next-when :global(.local-time) {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+
+  .next-speaker {
+    margin-bottom: 1.25rem;
+    color: var(--ink-soft);
+  }
+
+  .next-info h4 {
+    margin: 1.75rem 0 0.75rem;
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+  }
+
+  .checks {
+    margin: 0 0 1.75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .checks li {
+    position: relative;
+    margin-bottom: 0.6rem;
+    padding-left: 1.6rem;
+  }
+
+  .checks li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 2px;
+    background: var(--violet);
+  }
+
+  .details-link {
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .next-register :global(.reg) {
+    box-shadow: none;
+    border: 1.5px solid var(--line-strong);
+  }
+
+  .empty {
+    max-width: 44rem;
+  }
+
+  /* Grids ----------------------------------------------------------------- */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card-grid > li {
+    display: flex;
+  }
+
+  .card-grid > li > :global(*) {
+    flex: 1;
+  }
+
+  @media (max-width: 1000px) {
+    .next-grid {
       grid-template-columns: 1fr;
     }
   }

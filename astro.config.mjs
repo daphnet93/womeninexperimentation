@@ -18,4 +18,8 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
+  // Keep quotes and apostrophes straight, as written (see CLAUDE.md).
+  markdown: {
+    smartypants: false,
+  },
 });

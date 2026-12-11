@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import { type EventEntry, eventDateLabel, dateBadge, formatLabel } from '../lib/events';
+import { type EventEntry, eventDateLabel, dateBadge, formatLabel, labelYear } from '../lib/events';
 
 interface Props {
   event: EventEntry;
@@ -10,6 +10,7 @@ const { event, past = false } = Astro.props;
 const { data } = event;
 const badge = dateBadge(event);
 const href = `/events/${event.id}/`;
+const year = labelYear(event);
 ---
 
 <article class:list={['event-card', { past }]}>
@@ -28,18 +29,18 @@ const href = `/events/${event.id}/`;
           <span class="badge-month">{badge.month}</span>
         </span>
       ) : (
-        <span class="badge badge-tbd">TBD</span>
+        <span class="badge badge-tbd">{year ?? 'TBD'}</span>
       )
     }
   </a>
   <div class="body">
     <div class="meta">
       <span class="chip">{data.type}</span>
-      <span class="chip">{formatLabel[data.format]}</span>
+      {data.format && <span class="chip">{formatLabel[data.format]}</span>}
       {data.price && !past && <span class="chip">{data.price}</span>}
     </div>
     <h3><a href={href}>{data.title}</a></h3>
-    <p class="when">{eventDateLabel(event)}{data.time && ` · ${data.time}`}{data.format !== 'online' && ` · ${data.location}`}</p>
+    <p class="when">{eventDateLabel(event)}{data.time && ` · ${data.time}`}{data.location && data.format !== 'online' && ` · ${data.location}`}</p>
     <p class="summary">{data.summary}</p>
     <a href={href} class="more" aria-hidden="true" tabindex="-1">{past ? 'Read more' : 'View event'} <span>→</span></a>
   </div>

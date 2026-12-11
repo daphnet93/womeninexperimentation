@@ -22,10 +22,11 @@ const events = defineCollection({
       dateLabel: z.string().optional(),
       /** The time as you want it shown, e.g. "15:00-18:00 CET". Leave out for all-day or date-only events. */
       time: z.string().optional(),
-      format: z.enum(['online', 'in-person', 'hybrid']).default('online'),
+      /** Leave out when you don't know (for old events). */
+      format: z.enum(['online', 'in-person', 'hybrid']).optional(),
       /** City / venue, or "Online". */
-      location: z.string().default('Online'),
-      price: z.string().default('Free'),
+      location: z.string().optional(),
+      price: z.string().optional(),
       /** Type of event, shown as a small label, e.g. "Summit", "Meetup", "Workshop". */
       type: z.string().default('Event'),
       /** Registration link (Luma, Eventbrite, Typeform, Zoom...). */

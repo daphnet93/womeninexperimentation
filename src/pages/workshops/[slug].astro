@@ -2,6 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
 import WorkshopRegistration from '../../components/WorkshopRegistration.astro';
+import LocalTime from '../../components/LocalTime.astro';
 import {
   allWorkshops,
   type Workshop,
@@ -12,6 +13,8 @@ import {
   ukDateLabel,
   ukTimeLabel,
   workshopUrl,
+  paragraphs,
+  speakerLine,
 } from '../../lib/workshops';
 import { site } from '../../config';
 
@@ -25,6 +28,8 @@ interface Props {
 const { workshop: w } = Astro.props;
 const past = isPast(w);
 const draft = w.status === 'draft';
+const role = speakerLine(w);
+const hasPractical = Boolean(w.audience || w.format || w.recordingNote);
 const initials = w.speaker.name
   .split(' ')
   .map((part) => part[0])
@@ -39,22 +44,28 @@ const jsonLd = draft
       name: w.title,
       description: w.abstract,
       startDate: startOf(w).toISOString(),
-      endDate: endOf(w).toISOString(),
+      ...(w.durationMinutes && { endDate: endOf(w).toISOString() }),
       eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
       eventStatus: 'https://schema.org/EventScheduled',
       location: { '@type': 'VirtualLocation', url: workshopUrl(w) },
       organizer: { '@type': 'Organization', name: site.name, url: site.url },
-      performer: { '@type': 'Person', name: w.speaker.name, jobTitle: w.speaker.role, worksFor: w.speaker.company },
+      performer: {
+        '@type': 'Person',
+        name: w.speaker.name,
+        ...(w.speaker.role && { jobTitle: w.speaker.role }),
+        ...(w.speaker.company && { worksFor: { '@type': 'Organization', name: w.speaker.company } }),
+        ...(w.speaker.url && { sameAs: w.speaker.url }),
+      },
     };
 ---
 
-<Base title={w.shortTitle} description={w.abstract} jsonLd={jsonLd} noindex={draft}>
+<Base title={w.shortTitle} description={paragraphs(w.abstract)[0]} jsonLd={jsonLd} noindex={draft}>
   <section class="ws-hero dark">
     <div class="container">
-      <a class="back" href="/workshops/"><span aria-hidden="true">←</span> All workshops</a>
+      <a class="back" href="/events/"><span aria-hidden="true">←</span> All events</a>
       <div class="hero-meta">
         <span class="chip">Workshop</span>
-        <span class="chip">Online, {w.durationMinutes} min</span>
+        <span class="chip">Online{w.durationMinutes && `, ${w.durationMinutes} min`}</span>
         {draft && <span class="chip">Draft</span>}
         {past && <span class="chip">Past workshop</span>}
       </div>
@@ -69,12 +80,7 @@ const jsonLd = draft
             <p class="fact-main">{ukDateLabel(w)}</p>
             <p class="fact-sub">
               {ukTimeLabel(w)} (UK time)
-              <span
-                class="local-time"
-                data-local-time
-                data-start={startOf(w).toISOString()}
-                data-end={endOf(w).toISOString()}
-                hidden></span>
+              <LocalTime workshop={w} />
             </p>
           </div>
         </div>
@@ -90,7 +96,7 @@ const jsonLd = draft
           }
           <div>
             <p class="fact-main">{w.speaker.name}</p>
-            <p class="fact-sub">{w.speaker.role}, {w.speaker.company}</p>
+            {role && <p class="fact-sub">{role}</p>}
           </div>
         </div>
       </div>
@@ -106,36 +112,38 @@ const jsonLd = draft
   </section>
 
   <section class="ws-main">
-    <div class="container ws-grid">
+    <div class:list={['container ws-grid', { 'is-past': past }]}>
       <div class="ws-content">
         <section aria-labelledby="about">
           <h2 id="about">About the session</h2>
-          <p class="abstract">{w.abstract}</p>
+          {paragraphs(w.abstract).map((p) => <p class="abstract">{p}</p>)}
         </section>
 
         <section aria-labelledby="takeaways">
-          <h2 id="takeaways">What you'll take away</h2>
+          <h2 id="takeaways">{past ? 'What people walked away with' : "What you'll take away"}</h2>
           <ul class="checks">
             {w.takeaways.map((t) => <li>{t}</li>)}
           </ul>
         </section>
 
-        <section aria-labelledby="running-order">
-          <h2 id="running-order">Running order</h2>
-          <ol class="agenda">
-            {
-              w.runningOrder.map((r) => (
-                <li>
-                  <span class="agenda-time">{r.time}</span>
-                  <span class="agenda-item">{r.item}</span>
-                </li>
-              ))
-            }
-          </ol>
-        </section>
+        {
+          w.runningOrder.length > 0 && (
+            <section aria-labelledby="running-order">
+              <h2 id="running-order">Running order</h2>
+              <ol class="agenda">
+                {w.runningOrder.map((r) => (
+                  <li>
+                    <span class="agenda-time">{r.time}</span>
+                    <span class="agenda-item">{r.item}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        }
 
         <section aria-labelledby="speaker">
-          <h2 id="speaker">Your speaker</h2>
+          <h2 id="speaker">{past ? 'The speaker' : 'Your speaker'}</h2>
           <div class="speaker card">
             {
               w.speaker.headshot ? (
@@ -147,30 +155,65 @@ const jsonLd = draft
               )
             }
             <div>
-              <h3>{w.speaker.name}</h3>
-              <p class="speaker-role">{w.speaker.role}, {w.speaker.company}</p>
+              <h3>
+                {
+                  w.speaker.url ? (
+                    <a href={w.speaker.url} target="_blank" rel="noopener">
+                      {w.speaker.name}
+                      <span class="sr-only">(opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    w.speaker.name
+                  )
+                }
+              </h3>
+              {role && <p class="speaker-role">{role}</p>}
               <p>{w.speaker.bio}</p>
+              {
+                w.speaker.links.length > 0 && (
+                  <ul class="speaker-links">
+                    {w.speaker.links.map((l) => (
+                      <li>
+                        <a href={l.url} target="_blank" rel="noopener">
+                          {l.label}
+                          <span class="sr-only">(opens in a new tab)</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              }
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="practical">
-          <h2 id="practical">Good to know</h2>
-          <dl class="practical">
-            <div>
-              <dt>Who it's for</dt>
-              <dd>{w.audience}</dd>
-            </div>
-            <div>
-              <dt>Format</dt>
-              <dd>{w.format}</dd>
-            </div>
-            <div>
-              <dt>Recording</dt>
-              <dd>{w.recordingNote}</dd>
-            </div>
-          </dl>
-        </section>
+        {
+          hasPractical && (
+            <section aria-labelledby="practical">
+              <h2 id="practical">{past ? "Who it's for" : 'Good to know'}</h2>
+              <dl class="practical">
+                {w.audience && (
+                  <div>
+                    <dt>Who it's for</dt>
+                    <dd>{w.audience}</dd>
+                  </div>
+                )}
+                {w.format && (
+                  <div>
+                    <dt>Format</dt>
+                    <dd>{w.format}</dd>
+                  </div>
+                )}
+                {w.recordingNote && !past && (
+                  <div>
+                    <dt>Recording</dt>
+                    <dd>{w.recordingNote}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )
+        }
 
         {
           w.whatToBring.length > 0 && (
@@ -185,48 +228,42 @@ const jsonLd = draft
           )
         }
 
-        <div class="partner">
-          <p>In partnership with</p>
-          <a href={w.partner.url} target="_blank" rel="noopener" class="partner-logo">
-            {
-              w.partner.logo ? (
-                <img src={w.partner.logo} alt={w.partner.name} height="40" />
-              ) : (
-                <span class="logo-slot">{w.partner.name}</span>
-              )
-            }
-          </a>
-        </div>
+        {
+          w.partner && (
+            <div class="partner">
+              <p>In partnership with</p>
+              <a href={w.partner.url} target="_blank" rel="noopener" class="partner-logo">
+                {w.partner.logo ? (
+                  <img src={w.partner.logo} alt={w.partner.name} height="40" />
+                ) : (
+                  <span class="logo-slot">{w.partner.name}</span>
+                )}
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </div>
+          )
+        }
+
+        {
+          past && (
+            <p class="past-note">
+              This workshop has taken place. <a href="/events/">See what's coming up next</a>
+            </p>
+          )
+        }
       </div>
 
-      <aside class="ws-aside" aria-label="Registration">
-        <WorkshopRegistration workshop={w} />
-      </aside>
+      {
+        !past && (
+          <aside class="ws-aside" aria-label="Registration">
+            <WorkshopRegistration workshop={w} />
+          </aside>
+        )
+      }
     </div>
   </section>
 </Base>
 
-<script>
-  // Show the session time in the visitor's own timezone, next to UK time.
-  document.querySelectorAll<HTMLElement>('[data-local-time]').forEach((el) => {
-    const start = new Date(el.dataset.start!);
-    const end = new Date(el.dataset.end!);
-    const visitorTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const sameAsUk = (tz: string) => {
-      const f = (zone: string) =>
-        new Intl.DateTimeFormat('en-GB', { timeZone: zone, day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(start);
-      return f(tz) === f('Europe/London');
-    };
-    if (!visitorTz || sameAsUk(visitorTz)) return;
-    const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(start);
-    const time = (d: Date) => new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(d);
-    const zone =
-      new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(start).find((p) => p.type === 'timeZoneName')
-        ?.value ?? '';
-    el.textContent = `That's ${day}, ${time(start)}–${time(end)} ${zone} where you are.`;
-    el.hidden = false;
-  });
-</script>
 
 <style>
   .ws-hero {
@@ -293,10 +330,6 @@ const jsonLd = draft
     font-size: 0.95rem;
   }
 
-  .local-time {
-    display: block;
-  }
-
   .fact-avatar {
     width: 44px;
     height: 44px;
@@ -322,6 +355,40 @@ const jsonLd = draft
     grid-template-columns: minmax(0, 1fr) 400px;
     gap: clamp(2rem, 5vw, 4.5rem);
     align-items: start;
+  }
+
+  .ws-grid.is-past {
+    grid-template-columns: minmax(0, 46rem);
+  }
+
+  .past-note {
+    margin: 2.5rem 0 0;
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--paper-2);
+    font-weight: 600;
+  }
+
+  .speaker h3 a {
+    text-decoration: none;
+  }
+
+  .speaker h3 a:hover {
+    text-decoration: underline;
+  }
+
+  .speaker-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+  }
+
+  .speaker-links a {
+    color: var(--blue);
   }
 
   .ws-content {

@@ -1,0 +1,96 @@
+---
+/** Newsletter sign-up band. Used on the homepage, /events/ and /newsletter/ (as the h1). */
+import { links, stats } from '../../config';
+
+interface Props {
+  level?: 1 | 2;
+  /** Heading text. */
+  title?: string;
+}
+const { level = 2, title = 'The WiE Vault, in your inbox every month.' } = Astro.props;
+const Heading = `h${level}` as 'h1' | 'h2';
+---
+
+<section class:list={['newsletter-band', { 'is-page': level === 1 }]} aria-labelledby="newsletter-title">
+  <div class="container newsletter-grid">
+    <div class="newsletter-copy">
+      <Heading id="newsletter-title">{title}</Heading>
+      <p class="lede">
+        Our newsletter is open to everyone, members or not. Once a month it shares the best of our Slack channels:
+        conference insights, tools and the questions the community is asking.
+      </p>
+      <p class="readers">Join {stats.newsletterSubscribers} readers.</p>
+      <a href={links.newsletter} target="_blank" rel="noopener" class="past-link">
+        Read past issues <span aria-hidden="true">→</span>
+        <span class="sr-only">(opens in a new tab)</span>
+      </a>
+    </div>
+    <div class="signup">
+      <iframe
+        src={links.newsletterEmbed}
+        title="Sign up for the Women in Experimentation newsletter"
+        height="320"
+        loading="lazy"></iframe>
+    </div>
+  </div>
+</section>
+
+<style>
+  .newsletter-band {
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    background: var(--violet);
+    color: var(--white);
+  }
+
+  .newsletter-band.is-page {
+    padding-block: clamp(4rem, 9vw, 7rem);
+  }
+
+  .newsletter-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+  }
+
+  .newsletter-copy h1,
+  .newsletter-copy h2 {
+    font-size: clamp(2rem, 4.4vw, 3.4rem);
+    letter-spacing: -0.03em;
+  }
+
+  .newsletter-copy .lede {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .readers {
+    font-weight: 700;
+  }
+
+  .past-link {
+    font-weight: 700;
+  }
+
+  .newsletter-band :focus-visible {
+    outline-color: var(--white);
+  }
+
+  .signup {
+    padding: 0.75rem;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: 0 30px 60px -30px rgba(11, 14, 46, 0.6);
+  }
+
+  .signup iframe {
+    width: 100%;
+    border: 0;
+    background: var(--white);
+  }
+
+  @media (max-width: 860px) {
+    .newsletter-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

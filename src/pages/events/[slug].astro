@@ -25,7 +25,7 @@ const attendanceMode = {
   online: 'https://schema.org/OnlineEventAttendanceMode',
   'in-person': 'https://schema.org/OfflineEventAttendanceMode',
   hybrid: 'https://schema.org/MixedEventAttendanceMode',
-}[data.format];
+}[data.format ?? 'online'];
 
 const jsonLd = data.start
   ? {
@@ -38,12 +38,12 @@ const jsonLd = data.start
       eventAttendanceMode: attendanceMode,
       eventStatus: 'https://schema.org/EventScheduled',
       location:
-        data.format === 'online'
+        data.format !== 'in-person' && data.format !== 'hybrid'
           ? { '@type': 'VirtualLocation', url: data.registrationUrl ?? `${site.url}/events/${event.id}/` }
-          : { '@type': 'Place', name: data.location, address: data.location },
+          : { '@type': 'Place', name: data.location ?? '', address: data.location ?? '' },
       organizer: { '@type': 'Organization', name: site.name, url: site.url },
       ...(ogImage && { image: new URL(ogImage, site.url).href }),
-      ...(data.registrationUrl && /free/i.test(data.price) && {
+      ...(data.registrationUrl && /free/i.test(data.price ?? '') && {
         offers: { '@type': 'Offer', url: data.registrationUrl, price: 0, priceCurrency: 'EUR', availability: 'https://schema.org/InStock' },
       }),
     }
@@ -56,8 +56,8 @@ const jsonLd = data.start
       <a class="back" href="/events/"><span aria-hidden="true">←</span> All events</a>
       <div class="hero-meta">
         <span class="chip">{data.type}</span>
-        <span class="chip">{formatLabel[data.format]}</span>
-        {upcoming ? <span class="chip">{data.price}</span> : <span class="chip">Past event</span>}
+        {data.format && <span class="chip">{formatLabel[data.format]}</span>}
+        {upcoming ? data.price && <span class="chip">{data.price}</span> : <span class="chip">Past event</span>}
       </div>
       <h1>{data.title}</h1>
       <p class="lede">{data.summary}</p>
@@ -82,7 +82,7 @@ const jsonLd = data.start
         {
           !upcoming && (
             <p class="notice">
-              This event has already taken place. <a href="/workshops/">See upcoming workshops <span aria-hidden="true">→</span></a>
+              This event has already taken place. <a href="/events/">See upcoming events <span aria-hidden="true">→</span></a>
             </p>
           )
         }
@@ -136,14 +136,22 @@ const jsonLd = data.start
               </div>
             )
           }
-          <div>
-            <dt>Where</dt>
-            <dd>{data.location}</dd>
-          </div>
-          <div>
-            <dt>Price</dt>
-            <dd>{data.price}</dd>
-          </div>
+          {
+            data.location && (
+              <div>
+                <dt>Where</dt>
+                <dd>{data.location}</dd>
+              </div>
+            )
+          }
+          {
+            data.price && (
+              <div>
+                <dt>Price</dt>
+                <dd>{data.price}</dd>
+              </div>
+            )
+          }
           {
             data.partners.length > 0 && (
               <div>

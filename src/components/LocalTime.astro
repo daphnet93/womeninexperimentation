@@ -1,0 +1,49 @@
+---
+/**
+ * "That's Tue 26 Jan, 17:00-18:00 CET where you are." Filled in by the browser,
+ * and only shown when the visitor's timezone gives a different time than UK time.
+ */
+import { type Workshop, startOf, endOf } from '../lib/workshops';
+
+interface Props {
+  workshop: Workshop;
+}
+const { workshop: w } = Astro.props;
+---
+
+<span
+  class="local-time"
+  data-local-time
+  data-start={startOf(w).toISOString()}
+  data-end={w.durationMinutes ? endOf(w).toISOString() : ''}
+  hidden></span>
+
+<style>
+  .local-time {
+    display: block;
+    margin-top: 0.2rem;
+  }
+</style>
+
+<script>
+  // Show the session time in the visitor's own timezone, next to UK time.
+  document.querySelectorAll<HTMLElement>('[data-local-time]').forEach((el) => {
+    const start = new Date(el.dataset.start!);
+    const end = el.dataset.end ? new Date(el.dataset.end) : null;
+    const visitorTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const sameAsUk = (tz: string) => {
+      const f = (zone: string) =>
+        new Intl.DateTimeFormat('en-GB', { timeZone: zone, day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(start);
+      return f(tz) === f('Europe/London');
+    };
+    if (!visitorTz || sameAsUk(visitorTz)) return;
+    const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(start);
+    const time = (d: Date) => new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(d);
+    const zone =
+      new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(start).find((p) => p.type === 'timeZoneName')
+        ?.value ?? '';
+    const range = end ? `${time(start)}–${time(end)}` : time(start);
+    el.textContent = `That's ${day}, ${range} ${zone} where you are.`;
+    el.hidden = false;
+  });
+</script>

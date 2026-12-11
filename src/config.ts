@@ -21,8 +21,8 @@ export const stats = {
   members: '1,700+',
   newsletterSubscribers: 'nearly 1,000',
   summitParticipants: '1,000+',
-  /** The representation goal */
-  speakerGoal: '30%',
+  /** The representation goal for women on stages and podcasts */
+  speakerGoal: '30%+',
 };
 
 /** Awards shown in the hero. */
@@ -40,12 +40,6 @@ export const links = {
   /** Where women can ask to be added to the speaker list */
   joinSpeakerList:
     "mailto:hello@daphnetideman.com?subject=Join%20the%20WiE%20Speaker%20List&body=Hi%2C%20%0A%0AI'd%20like%20to%20join%20the%20WiE%20speaker%20list.%20%0A%0AThanks!",
-  /**
-   * Personal Brand cohort sign-up.
-   * TODO: replace with the real checkout / sign-up link (e.g. Stripe, Lemon Squeezy, Luma or a Typeform).
-   */
-  personalBrandSignup:
-    'mailto:hello@daphnetideman.com?subject=Personal%20Brand%20cohort&body=Hi%2C%0A%0AI%27d%20like%20to%20join%20the%20next%20Personal%20Brand%20cohort.%0A%0AThanks!',
   /** Sponsorship enquiry form */
   sponsor: 'https://docs.google.com/forms/d/16OCkv1ipVQ0cfELc53-9T56Ei1u9_yhWK_i3jOZyiOU/viewform',
 };
@@ -81,12 +75,10 @@ export const founders = [people.daphne, people.lucia];
 /** Who runs Women in Experimentation today. */
 export const team = [people.daphne, people.marcella];
 
-/** Main menu. */
+/** Main menu. Every item is its own page, so the menu never jumps around the homepage. */
 export const nav = [
-  { label: 'Community', href: '/#community' },
-  { label: 'Workshops', href: '/workshops/' },
   { label: 'Events', href: '/events/' },
-  { label: 'Speakers', href: '/#speakers' },
-  { label: 'Personal Brand', href: '/personal-brand/' },
-  { label: 'About', href: '/#about' },
+  { label: 'Speakers', href: '/speakers/' },
+  { label: 'Newsletter', href: '/newsletter/' },
+  { label: 'About', href: '/about/' },
 ];

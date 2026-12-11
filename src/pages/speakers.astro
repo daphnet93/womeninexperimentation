@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import SpeakersSection from '../components/sections/SpeakersSection.astro';
+import { stats } from '../config';
+---
+
+<Base
+  title="Speakers"
+  description={`Our goal: ${stats.speakerGoal} women on stages and podcasts. Find women speakers in experimentation, CRO and growth, or join the speaker list.`}
+>
+  <SpeakersSection level={1} />
+</Base>

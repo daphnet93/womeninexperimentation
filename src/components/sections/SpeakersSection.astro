@@ -1,0 +1,104 @@
+---
+/** The 30%+ goal and the speaker list. Used on the homepage (h2) and /speakers/ (h1). */
+import { Image } from 'astro:assets';
+import { links, stats } from '../../config';
+import summitPhoto from '../../assets/images/summit-2025.jpg';
+
+interface Props {
+  level?: 1 | 2;
+}
+const { level = 2 } = Astro.props;
+const Heading = `h${level}` as 'h1' | 'h2';
+const Sub = `h${level + 1}` as 'h2' | 'h3';
+---
+
+<section class:list={['section speakers', { 'is-page': level === 1 }]}>
+  <div class="container speakers-grid">
+    <div class="reveal">
+      <Heading class="speakers-title">
+        <span class="big-stat">{stats.speakerGoal}</span>
+        women on stages and podcasts. Then fair representation.
+      </Heading>
+      <p class="lede">
+        Women in Experimentation started because too few women were up on stage, on lists and sharing their voices. So we
+        built the list.
+      </p>
+    </div>
+
+    <div class="speaker-card card reveal">
+      <Image
+        src={summitPhoto}
+        alt="Women in Experimentation Summit signage at a conference, with attendees talking around a table"
+        widths={[600, 1000]}
+        sizes="(max-width: 900px) 100vw, 560px"
+      />
+      <div class="speaker-card-body">
+        <Sub class="card-title">Looking for women speakers?</Sub>
+        <p class="muted">
+          Find women in experimentation, growth and personalization for your event or podcast. Or add yourself to the list
+          and get asked.
+        </p>
+        <div class="btn-row">
+          <a class="btn" href={links.speakerList} target="_blank" rel="noopener">
+            Check the speaker list <span class="arrow" aria-hidden="true">→</span>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+          <a class="btn btn-ghost" href={links.joinSpeakerList}>Join the list</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .speakers.is-page {
+    padding-top: clamp(3rem, 7vw, 5.5rem);
+  }
+
+  .speakers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: center;
+  }
+
+  .speakers-title {
+    font-size: clamp(2rem, 4.4vw, 3.4rem);
+    letter-spacing: -0.03em;
+  }
+
+  .big-stat {
+    display: block;
+    margin: 0 0 0.5rem;
+    color: var(--blue);
+    font-size: clamp(6rem, 16vw, 12rem);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+  }
+
+  .speaker-card {
+    overflow: hidden;
+  }
+
+  .speaker-card img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .speaker-card-body {
+    padding: 1.75rem;
+  }
+
+  .card-title {
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    letter-spacing: -0.02em;
+  }
+
+  @media (max-width: 960px) {
+    .speakers-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

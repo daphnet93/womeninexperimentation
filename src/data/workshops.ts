@@ -6,10 +6,10 @@
  * last one, and change the details. The page appears at /workshops/<slug>/.
  *
  * status:
- *   'draft'  – page exists for previewing, but is hidden from lists and search engines, no form
- *   'open'   – listed, registration form shown
- *   'closed' – listed, form replaced by "registration is closed"
- *   'past'   – listed under past workshops (sessions also count as past once their end time has passed)
+ *   'draft'  - page exists for previewing, but is hidden from lists and search engines, no form
+ *   'open'   - listed, registration form shown
+ *   'closed' - listed, form replaced by "registration is closed"
+ *   'past'   - listed under past workshops (sessions also count as past once their end time has passed)
  *
  * Images: put headshots in public/workshops/speakers/ and partner logos in public/workshops/partners/,
  * then set headshot: '/workshops/speakers/name.jpg' or logo: '/workshops/partners/convert.svg'.
@@ -89,5 +89,59 @@ export const workshops: WorkshopInput[] = [
     // Zoom: fill these in once the Zoom session exists ('meeting' or 'webinar', and its ID).
     // zoomType: 'meeting',
     // zoomId: '',
+  },
+
+  // ---------------------------------------------------------------------------
+  // Past workshops. Only the basics are needed: no running order, partner or form.
+  // ---------------------------------------------------------------------------
+  {
+    slug: 'buy-in-up-to-c-level',
+    status: 'past',
+    title: 'How to get buy-in up to the C-level',
+    start: '2026-11-25T17:00',
+    timezone: 'Europe/Amsterdam',
+
+    abstract:
+      'AI is taking over more of the doing. What makes you valuable now is your judgement about what to bet on, and whether you can get other people to back it, title or no title.',
+
+    takeaways: [
+      'Map the stakeholders who actually matter and prioritise who to focus on',
+      'Get taken seriously, from your own team all the way to the CEO, without it turning into a fight',
+      'Structure your message so your ideas get heard and your work gets credited',
+    ],
+
+    speaker: {
+      name: 'Ioana Iordache',
+      url: 'https://www.linkedin.com/in/ioanaiordache/',
+      bio: 'Ioana led product and growth for over a decade at Blinkist, Blacklane, Montblanc and Kia, sometimes with the title and often without. She now runs SHE Leads Accelerator and teaches the influence method she built in high-stakes roles.',
+      links: [{ label: 'SHE Leads Accelerator', url: 'https://maven.com/ioana-iordache/she-leads-accelerator' }],
+    },
+  },
+  {
+    slug: 'experiment-your-way-to-promotion',
+    status: 'past',
+    title: 'Experiment your way to promotion',
+    start: '2026-12-01T12:00',
+    timezone: 'Europe/Amsterdam',
+
+    audience:
+      "Mid-to-senior folks who've heard \"not yet\", or who've just stepped up and want the next move to feel less like a coin flip.",
+
+    abstract: `You'd never ship a green button without a hypothesis. So why are you running your career on gut feel and hope?
+
+Promotion decisions don't come round often, so your career is the lowest-traffic site you'll ever optimise. That makes a solid plan even more important.`,
+
+    takeaways: [
+      "Which parts of your work the decision-makers aren't seeing (yet)",
+      'What your own promotion experimentation plan looks like',
+      'How to finally answer "why not me?"',
+    ],
+
+    speaker: {
+      name: 'Parveen Downer',
+      url: 'https://www.linkedin.com/in/parveendowner/',
+      bio: 'Parveen spent seven years in product management before becoming a career coach, and she treats promotions the way we treat experiments.',
+      links: [{ label: "Parveen's website", url: 'https://www.consultwithparveen.com/links/' }],
+    },
   },
 ];

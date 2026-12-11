@@ -3,7 +3,8 @@ import Logo from './Logo.astro';
 import { nav, links } from '../config';
 
 const path = Astro.url.pathname;
-const isActive = (href: string) => !href.includes('#') && href !== '/' && path.startsWith(href);
+// Workshop pages belong to Events.
+const isActive = (href: string) => path.startsWith(href) || (href === '/events/' && path.startsWith('/workshops/'));
 ---
 
 <header class="site-header" data-header>

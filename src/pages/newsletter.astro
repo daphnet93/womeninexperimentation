@@ -1,0 +1,61 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import NewsletterSection from '../components/sections/NewsletterSection.astro';
+import { links } from '../config';
+import newsletterShot from '../assets/images/newsletter.png';
+---
+
+<Base
+  title="Newsletter"
+  description="The WiE Vault: a monthly newsletter from Women in Experimentation, open to everyone."
+>
+  <NewsletterSection level={1} />
+
+  <section class="section issues">
+    <div class="container issues-grid">
+      <div>
+        <h2>What's inside</h2>
+        <p class="lede">
+          Each issue rounds up what the community shared that month, so you get the good bits without reading every Slack
+          channel.
+        </p>
+        <a class="btn btn-ghost" href={links.newsletter} target="_blank" rel="noopener">
+          Read past issues <span class="arrow" aria-hidden="true">→</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+      </div>
+      <Image
+        src={newsletterShot}
+        alt="Two past newsletter issues: April's WiE Vault and March's Vault"
+        widths={[400, 693]}
+        sizes="(max-width: 900px) 100vw, 480px"
+      />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .issues-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+  }
+
+  .issues-grid h2 {
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  }
+
+  .issues-grid :global(img) {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+  }
+
+  @media (max-width: 860px) {
+    .issues-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

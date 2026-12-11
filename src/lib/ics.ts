@@ -66,7 +66,7 @@ export function buildIcs(event: EventEntry): string {
     uid: event.id,
     title,
     description: `${summary}\n\n${registrationUrl ?? url}`,
-    location,
+    location: location ?? url,
     url,
     start,
     end: timed

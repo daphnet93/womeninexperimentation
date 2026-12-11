@@ -1,0 +1,49 @@
+---
+/** Sponsorship call to action. Used on the homepage and /about/. */
+import { links, stats } from '../../config';
+---
+
+<section class="section sponsor" id="sponsor">
+  <div class="container">
+    <div class="sponsor-card dark reveal">
+      <h2>Nothing happens without support.</h2>
+      <div>
+        <p class="lede">
+          We keep as much as we can free, so everyone can take part. That's only possible through sponsorship. In return,
+          you get exposure to our community of {stats.members} women in experimentation and our newsletter with
+          {' '}{stats.newsletterSubscribers} sign-ups.
+        </p>
+        <a class="btn btn-light" href={links.sponsor} target="_blank" rel="noopener">
+          Talk to us about sponsoring <span class="arrow" aria-hidden="true">→</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sponsor-card {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: clamp(1.5rem, 5vw, 4rem);
+    align-items: center;
+    padding: clamp(2rem, 6vw, 4.5rem);
+    border-radius: var(--radius);
+    background: var(--navy);
+  }
+
+  .sponsor-card h2 {
+    margin: 0;
+  }
+
+  .sponsor-card .lede {
+    margin-bottom: 2rem;
+  }
+
+  @media (max-width: 960px) {
+    .sponsor-card {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

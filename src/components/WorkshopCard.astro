@@ -1,5 +1,5 @@
 ---
-import { type Workshop, dateBadge, ukDateLabel, ukTimeLabel, isPast, canRegister } from '../lib/workshops';
+import { type Workshop, dateBadge, ukDateLabel, ukTimeLabel, isPast, canRegister, paragraphs } from '../lib/workshops';
 
 interface Props {
   workshop: Workshop;
@@ -23,7 +23,7 @@ const initials = w.speaker.name
     </span>
     <div class="meta">
       <span class="chip">Workshop</span>
-      <span class="chip">{w.durationMinutes} min</span>
+      {w.durationMinutes && <span class="chip">{w.durationMinutes} min</span>}
       {!past && (canRegister(w) ? <span class="chip chip-open">Registration open</span> : <span class="chip">Registration closed</span>)}
     </div>
   </div>
@@ -39,13 +39,52 @@ const initials = w.speaker.name
         </span>
       )
     }
-    <span><strong>{w.speaker.name}</strong>, {w.speaker.company}</span>
+    <span><strong>{w.speaker.name}</strong>{w.speaker.company && `, ${w.speaker.company}`}</span>
   </p>
-  <p class="summary">{w.abstract}</p>
+  {
+    past ? (
+      <div class="learned">
+        <p class="learned-title">What people walked away with</p>
+        <ul>
+          {w.takeaways.map((t) => (
+            <li>{t}</li>
+          ))}
+        </ul>
+      </div>
+    ) : (
+      <p class="summary">{paragraphs(w.abstract)[0]}</p>
+    )
+  }
   <span class="more" aria-hidden="true">{past ? 'Read more' : 'View and register'} <span>→</span></span>
 </article>
 
 <style>
+  .learned {
+    flex: 1;
+    margin-bottom: 1.25rem;
+  }
+
+  .learned-title {
+    margin: 0 0 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .learned ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+
+  .learned li {
+    margin-bottom: 0.3rem;
+  }
+
+  .learned li::marker {
+    color: var(--magenta-text);
+  }
+
   .workshop-card {
     position: relative;
     display: flex;
@@ -87,6 +126,10 @@ const initials = w.speaker.name
 
   .past .badge {
     background: var(--ink-soft);
+  }
+
+  .past .badge-month {
+    color: var(--white);
   }
 
   .badge-day {

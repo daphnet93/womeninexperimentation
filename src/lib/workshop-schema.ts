@@ -15,34 +15,53 @@ export const workshopSchema = z
     slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and dashes only'),
     status: z.enum(['draft', 'open', 'closed', 'past']),
     title: z.string().min(1),
-    shortTitle: z.string().min(1),
+    /** Shorter title for cards and calendars. Leave out to use the title. */
+    shortTitle: z.string().min(1).optional(),
     start: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Use the format YYYY-MM-DDTHH:MM, e.g. 2027-01-26T16:00'),
     timezone: z.string().refine(isTimeZone, 'Unknown timezone, use a name like Europe/London'),
-    durationMinutes: z.number().int().positive(),
-    format: z.string().min(1),
-    audience: z.string().min(1),
+    /** Needed for upcoming workshops (calendar end time). Optional for past ones. */
+    durationMinutes: z.number().int().positive().optional(),
+    format: z.string().min(1).optional(),
+    audience: z.string().min(1).optional(),
+    /** One or more paragraphs. Leave an empty line between paragraphs. */
     abstract: z.string().min(1),
     takeaways: z.array(z.string().min(1)).min(1),
-    runningOrder: z.array(z.object({ time: z.string().min(1), item: z.string().min(1) })).min(1),
+    runningOrder: z.array(z.object({ time: z.string().min(1), item: z.string().min(1) })).default([]),
     whatToBring: z.array(z.string().min(1)).default([]),
     speaker: z.object({
       name: z.string().min(1),
-      role: z.string().min(1),
-      company: z.string().min(1),
+      role: z.string().min(1).optional(),
+      company: z.string().min(1).optional(),
       bio: z.string().min(1),
       headshot: z.string().startsWith('/').optional(),
+      /** LinkedIn or website. */
+      url: z.url().optional(),
+      /** Extra links shown under the bio, e.g. [{ label: 'SHE Leads Accelerator', url: 'https://...' }] */
+      links: z.array(z.object({ label: z.string().min(1), url: z.url() })).default([]),
     }),
-    partner: z.object({
-      name: z.string().min(1),
-      url: z.url(),
-      logo: z.string().startsWith('/').optional(),
-    }),
-    consentText: z.string().min(1),
-    recordingNote: z.string().min(1),
+    partner: z
+      .object({
+        name: z.string().min(1),
+        url: z.url(),
+        logo: z.string().startsWith('/').optional(),
+      })
+      .optional(),
+    /** The partner opt-in text next to the checkbox. Needed when the workshop has a partner and is open. */
+    consentText: z.string().min(1).optional(),
+    recordingNote: z.string().min(1).optional(),
     zoomType: z.enum(['meeting', 'webinar']).optional(),
     zoomId: z.string().regex(/^\d*$/, 'Zoom IDs are numbers only, without spaces').optional(),
   })
-  .refine((w) => !w.zoomId || w.zoomType, { message: 'Set zoomType when zoomId is filled in', path: ['zoomType'] });
+  .refine((w) => !w.zoomId || w.zoomType, { message: 'Set zoomType when zoomId is filled in', path: ['zoomType'] })
+  .refine((w) => w.status !== 'open' || w.durationMinutes, {
+    message: 'Open workshops need durationMinutes',
+    path: ['durationMinutes'],
+  })
+  .refine((w) => w.status !== 'open' || !w.partner || w.consentText, {
+    message: 'Open workshops with a partner need consentText for the opt-in checkbox',
+    path: ['consentText'],
+  })
+  .transform((w) => ({ ...w, shortTitle: w.shortTitle ?? w.title }));
 
 export type WorkshopInput = z.input<typeof workshopSchema>;
 export type Workshop = z.output<typeof workshopSchema>;

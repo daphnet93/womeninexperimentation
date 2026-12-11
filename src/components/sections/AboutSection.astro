@@ -1,0 +1,141 @@
+---
+/** Who runs WiE. Used on the homepage (h2) and /about/ (h1). */
+import { Image } from 'astro:assets';
+import { founders, team } from '../../config';
+import foundersPhoto from '../../assets/images/founders.jpg';
+
+interface Props {
+  level?: 1 | 2;
+}
+const { level = 2 } = Astro.props;
+const Heading = `h${level}` as 'h1' | 'h2';
+const first = (name: string) => name.split(' ')[0];
+---
+
+<section class:list={['section about', { 'is-page': level === 1 }]}>
+  <div class="container about-grid">
+    <div class="about-photo reveal">
+      <Image
+        src={foundersPhoto}
+        alt="Lucia, Daphne and Marcella smiling in matching Women in Experimentation sweatshirts"
+        widths={[600, 1000]}
+        sizes="(max-width: 900px) 100vw, 540px"
+        loading={level === 1 ? 'eager' : 'lazy'}
+      />
+    </div>
+    <div class="reveal">
+      <Heading class="about-title">Who are we?</Heading>
+      <p class="lede">
+        Women in Experimentation started because too few women were up on stage, on lists and sharing their voices. What
+        started as a list of female speakers has turned into a community where we support each other.
+      </p>
+      <p>
+        {founders.map((p) => p.name).join(' and ')} started it. Today it's a non-profit community run by
+        {' '}{team.map((p) => first(p.name)).join(' and ')}:
+      </p>
+      <ul class="team">
+        {
+          team.map((p) => (
+            <li>
+              <a href={p.linkedin} target="_blank" rel="noopener">
+                <span>{p.name}</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"
+                  />
+                </svg>
+                <span class="sr-only">(LinkedIn, opens in a new tab)</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about {
+    background: var(--paper-2);
+  }
+
+  .about.is-page {
+    padding-top: clamp(3rem, 7vw, 5.5rem);
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: center;
+  }
+
+  .about-title {
+    font-size: clamp(2rem, 4.4vw, 3.4rem);
+    letter-spacing: -0.03em;
+  }
+
+  .about-photo {
+    position: relative;
+  }
+
+  .about-photo::after {
+    content: '';
+    position: absolute;
+    inset: 1.25rem -1.25rem -1.25rem 1.25rem;
+    z-index: 0;
+    border-radius: var(--radius);
+    background: var(--gradient);
+  }
+
+  .about-photo :global(img) {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    border-radius: var(--radius);
+  }
+
+  .team {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .team a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s;
+  }
+
+  .team a:hover {
+    transform: translateY(-2px);
+  }
+
+  .team svg {
+    color: #0a66c2;
+  }
+
+  @media (max-width: 960px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .about-photo::after {
+      inset: 0.75rem -0.75rem -0.75rem 0.75rem;
+    }
+  }
+</style>

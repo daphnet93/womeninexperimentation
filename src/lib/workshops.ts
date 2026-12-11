@@ -53,7 +53,8 @@ export function zonedToUtc(local: string, tz: string): Date {
 }
 
 export const startOf = (w: Workshop) => zonedToUtc(w.start, w.timezone);
-export const endOf = (w: Workshop) => new Date(startOf(w).getTime() + w.durationMinutes * 60_000);
+/** End time. Workshops without a duration count as one hour, only for deciding when they're past. */
+export const endOf = (w: Workshop) => new Date(startOf(w).getTime() + (w.durationMinutes ?? 60) * 60_000);
 
 /** Past when marked past, or once the session has ended. */
 export const isPast = (w: Workshop, now = new Date()) => w.status === 'past' || endOf(w).getTime() < now.getTime();
@@ -71,19 +72,26 @@ export function getListedWorkshops(now = new Date()) {
 
 export const workshopUrl = (w: Workshop) => `${site.url}/workshops/${w.slug}/`;
 
+/** The abstract split into paragraphs (on empty lines). */
+export const paragraphs = (text: string) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+/** "Senior Data Scientist, Atlassian", or whichever part is filled in. */
+export const speakerLine = (w: Workshop) => [w.speaker.role, w.speaker.company].filter(Boolean).join(', ');
+
 /** "Tuesday 26 January 2027" in UK time. */
 export const ukDateLabel = (w: Workshop) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: UK_TZ }).format(
     startOf(w),
   );
 
-/** "16:00–17:00 GMT" (or BST in summer). */
+/** "16:00-17:00 GMT" (or BST in summer). Only the start time when there's no duration. */
 export function ukTimeLabel(w: Workshop) {
   const time = (d: Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: UK_TZ }).format(d);
   const zone =
     new Intl.DateTimeFormat('en-GB', { timeZone: UK_TZ, timeZoneName: 'short' })
       .formatToParts(startOf(w))
       .find((p) => p.type === 'timeZoneName')?.value ?? 'UK';
+  if (!w.durationMinutes) return `${time(startOf(w))} ${zone}`;
   return `${time(startOf(w))}–${time(endOf(w))} ${zone}`;
 }
 
