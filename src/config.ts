@@ -77,6 +77,7 @@ export const team = [people.daphne, people.marcella];
 
 /** Main menu. Every item is its own page, so the menu never jumps around the homepage. */
 export const nav = [
+  { label: 'Workshops', href: '/workshops/' },
   { label: 'Events', href: '/events/' },
   { label: 'Speakers', href: '/speakers/' },
   { label: 'Newsletter', href: '/newsletter/' },

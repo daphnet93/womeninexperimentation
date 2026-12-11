@@ -34,9 +34,9 @@ const id = (name: string) => `${w.slug}-${name}`;
     ) : past ? (
       <div class="reg-state">
         <H>This workshop has taken place</H>
-        <p class="muted">See what's coming up next on the events page.</p>
-        <a class="btn btn-primary" href="/events/">
-          Upcoming events <span class="arrow" aria-hidden="true">→</span>
+        <p class="muted">See which workshop is next.</p>
+        <a class="btn btn-primary" href="/workshops/">
+          Upcoming workshops <span class="arrow" aria-hidden="true">→</span>
         </a>
       </div>
     ) : !open ? (
@@ -50,11 +50,12 @@ const id = (name: string) => `${w.slug}-${name}`;
     ) : (
       <>
         <div class="reg-form-wrap" data-reg-form-wrap>
-          <H>Register for this workshop</H>
+          <p class="reg-free">Free to attend</p>
+          <H>Save your spot</H>
           <p class="reg-when">
             {ukDateLabel(w)}
             <br />
-            {ukTimeLabel(w)} (UK time)
+            {ukTimeLabel(w)} (UK time), online on Zoom
           </p>
 
           <form class="reg-form" data-reg-form data-slug={w.slug} novalidate>
@@ -102,10 +103,10 @@ const id = (name: string) => `${w.slug}-${name}`;
             <p class="form-error" role="alert" data-form-error hidden />
 
             <button class="btn btn-primary submit" type="submit" data-submit>
-              <span data-submit-label>Register</span>
+              <span data-submit-label>Register for free</span>
               <span class="spinner" aria-hidden="true" />
             </button>
-            <p class="small muted">We use these details to register you for this session.</p>
+            <p class="small muted">It's free. We use these details to register you for this session.</p>
           </form>
         </div>
 
@@ -197,7 +198,7 @@ const id = (name: string) => `${w.slug}-${name}`;
     const setLoading = (loading: boolean) => {
       submit.disabled = loading;
       submit.classList.toggle('is-loading', loading);
-      submitLabel.textContent = loading ? 'Registering…' : 'Register';
+      submitLabel.textContent = loading ? 'Registering...' : 'Register for free';
     };
 
     const showError = (message: string) => {
@@ -258,6 +259,17 @@ const id = (name: string) => `${w.slug}-${name}`;
   .reg :is(h2, h3):not(.cal-label) {
     font-size: 1.5rem;
     margin-bottom: 0.5rem;
+  }
+
+  .reg-free {
+    display: inline-block;
+    margin: 0 0 0.75rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    background: #e3f6ea;
+    color: #166534;
+    font-size: 0.9rem;
+    font-weight: 800;
   }
 
   .reg-when {

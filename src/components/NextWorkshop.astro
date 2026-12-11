@@ -1,0 +1,213 @@
+---
+/**
+ * Big visual block for the next workshop: photo, free badge, partner and a link to its landing page.
+ * Used on /workshops/ and /events/.
+ */
+import LocalTime from './LocalTime.astro';
+import { type Workshop, ukDateLabel, ukTimeLabel, paragraphs, speakerLine, canRegister } from '../lib/workshops';
+
+interface Props {
+  workshop: Workshop;
+  /** Heading level of the workshop title. */
+  level?: 2 | 3;
+}
+
+const { workshop: w, level = 2 } = Astro.props;
+const H = `h${level}` as 'h2' | 'h3';
+const href = `/workshops/${w.slug}/`;
+const role = speakerLine(w);
+const open = canRegister(w);
+const initials = w.speaker.name
+  .split(' ')
+  .map((part) => part[0])
+  .slice(0, 2)
+  .join('');
+---
+
+<article class="next-workshop">
+  <div class="photo">
+    {
+      w.speaker.headshot ? (
+        <img src={w.speaker.headshot} alt="" width="640" height="640" loading="lazy" />
+      ) : (
+        <span class="initials" aria-hidden="true">
+          {initials}
+        </span>
+      )
+    }
+  </div>
+
+  <div class="body">
+    <ul class="tags" role="list">
+      <li class="tag-free">Free to attend</li>
+      <li>Online{w.durationMinutes && `, ${w.durationMinutes} minutes`}</li>
+    </ul>
+
+    <H class="title"><a href={href}>{w.title}</a></H>
+
+    <p class="speaker">
+      With <strong>{w.speaker.name}</strong>{role && `, ${role}`}
+    </p>
+
+    <p class="when">
+      <strong>{ukDateLabel(w)}</strong>, {ukTimeLabel(w)} (UK time)
+      <span class="local"><LocalTime workshop={w} /></span>
+    </p>
+
+    <p class="summary">{paragraphs(w.abstract)[0]}</p>
+
+    <div class="actions">
+      <a class="btn btn-primary" href={href}>
+        {open ? 'Register for free' : 'See the details'} <span class="sr-only">for {w.shortTitle}</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      {
+        w.partner && (
+          <p class="partner">
+            <span>In partnership with</span>
+            {w.partner.logo ? <img src={w.partner.logo} alt={w.partner.name} height="24" /> : <strong>{w.partner.name}</strong>}
+          </p>
+        )
+      }
+    </div>
+  </div>
+</article>
+
+<style>
+  .next-workshop {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .photo {
+    position: relative;
+    min-height: 100%;
+    background: var(--paper-2);
+  }
+
+  .photo::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 6px;
+    background: var(--gradient);
+  }
+
+  .photo img,
+  .photo .initials {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 320px;
+    object-fit: cover;
+  }
+
+  .initials {
+    display: grid;
+    place-items: center;
+    background: var(--violet);
+    color: var(--white);
+    font-size: 4rem;
+    font-weight: 800;
+  }
+
+  .body {
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    padding: 0.35rem 0.8rem;
+    border-radius: 6px;
+    background: var(--paper-2);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .tags .tag-free {
+    background: #e3f6ea;
+    color: #166534;
+  }
+
+  .title {
+    margin-bottom: 1rem;
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    letter-spacing: -0.03em;
+  }
+
+  .title a {
+    text-decoration: none;
+  }
+
+  .title a:hover {
+    text-decoration: underline;
+  }
+
+  .speaker,
+  .when {
+    margin-bottom: 0.4rem;
+  }
+
+  .when {
+    margin-bottom: 1.25rem;
+  }
+
+  .local {
+    display: block;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+
+  .summary {
+    color: var(--ink-soft);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .partner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+
+  .partner img {
+    display: block;
+    width: auto;
+    height: 24px;
+  }
+
+  @media (max-width: 800px) {
+    .next-workshop {
+      grid-template-columns: 1fr;
+    }
+
+    .photo img,
+    .photo .initials {
+      min-height: 0;
+      aspect-ratio: 4 / 3;
+      object-position: center 25%;
+    }
+  }
+</style>

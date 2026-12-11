@@ -2,21 +2,13 @@
 import Base from '../../layouts/Base.astro';
 import EventCard from '../../components/EventCard.astro';
 import WorkshopCard from '../../components/WorkshopCard.astro';
-import WorkshopRegistration from '../../components/WorkshopRegistration.astro';
-import LocalTime from '../../components/LocalTime.astro';
+import NextWorkshop from '../../components/NextWorkshop.astro';
 import NewsletterSection from '../../components/sections/NewsletterSection.astro';
 import { getEvents } from '../../lib/events';
-import {
-  getListedWorkshops,
-  ukDateLabel,
-  ukTimeLabel,
-  paragraphs,
-  speakerLine,
-  canRegister,
-} from '../../lib/workshops';
+import { getListedWorkshops } from '../../lib/workshops';
 
 const { upcoming: upcomingEvents, past: pastEvents } = await getEvents();
-const { upcoming: upcomingWorkshops, past: pastWorkshops } = getListedWorkshops();
+const { upcoming: upcomingWorkshops } = getListedWorkshops();
 
 const [next, ...laterWorkshops] = upcomingWorkshops;
 const pastSummits = pastEvents.filter((e) => e.data.type === 'Summit');
@@ -43,45 +35,17 @@ const otherPastEvents = pastEvents.filter((e) => e.data.type !== 'Summit');
       <h2 id="next-title" class="list-title">Next workshop</h2>
       {
         next ? (
-          <div class="next-grid">
-            <article class="next-info">
-              <div class="chips">
-                <span class="chip">Workshop</span>
-                <span class="chip">Online{next.durationMinutes && `, ${next.durationMinutes} min`}</span>
-                {canRegister(next) && <span class="chip chip-open">Registration open</span>}
-              </div>
-              <h3 class="next-title">
-                <a href={`/workshops/${next.slug}/`}>{next.title}</a>
-              </h3>
-              <p class="next-when">
-                <strong>{ukDateLabel(next)}</strong>, {ukTimeLabel(next)} (UK time)
-                <LocalTime workshop={next} />
-              </p>
-              <p class="next-speaker">
-                With <strong>{next.speaker.name}</strong>
-                {speakerLine(next) && `, ${speakerLine(next)}`}
-              </p>
-              <p>{paragraphs(next.abstract)[0]}</p>
-              <h4>What you'll take away</h4>
-              <ul class="checks">
-                {next.takeaways.map((t) => (
-                  <li>{t}</li>
-                ))}
-              </ul>
-              <a class="details-link" href={`/workshops/${next.slug}/`}>
-                Full details, running order and speaker bio <span aria-hidden="true">→</span>
-              </a>
-            </article>
-            <div class="next-register">
-              <WorkshopRegistration workshop={next} level={3} />
-            </div>
-          </div>
+          <NextWorkshop workshop={next} level={3} />
         ) : (
           <p class="lede empty">
             The next workshop is being planned. Sign up for the newsletter below to hear about it first.
           </p>
         )
       }
+      <p class="all-workshops">
+        <a href="/workshops/">All workshops, including what people learned at past ones</a>
+        <span aria-hidden="true"> →</span>
+      </p>
 
       {
         laterWorkshops.length + upcomingEvents.length > 0 && (
@@ -109,24 +73,9 @@ const otherPastEvents = pastEvents.filter((e) => e.data.type !== 'Summit');
   <section class="section past" aria-label="Past events">
     <div class="container">
       {
-        pastWorkshops.length > 0 && (
-          <>
-            <h2 class="list-title">Past workshops</h2>
-            <ul class="card-grid" role="list">
-              {pastWorkshops.map((w) => (
-                <li>
-                  <WorkshopCard workshop={w} />
-                </li>
-              ))}
-            </ul>
-          </>
-        )
-      }
-
-      {
         pastSummits.length > 0 && (
           <>
-            <h2 class="list-title past-title">Past summits</h2>
+            <h2 class="list-title">Past summits</h2>
             <ul class="card-grid" role="list">
               {pastSummits.map((event) => (
                 <li>
@@ -182,99 +131,13 @@ const otherPastEvents = pastEvents.filter((e) => e.data.type !== 'Summit');
     padding-top: 0;
   }
 
-  /* Next workshop -------------------------------------------------------- */
-  .next-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
-    gap: clamp(2rem, 5vw, 4rem);
-    align-items: start;
-    padding: clamp(1.5rem, 4vw, 2.75rem);
-    border-radius: var(--radius);
-    background: var(--white);
-    box-shadow: var(--shadow);
+  .all-workshops {
+    margin: 1.5rem 0 0;
   }
 
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .chip-open {
-    background: #e3f6ea;
-    color: #166534;
-  }
-
-  .next-title {
-    font-size: clamp(1.6rem, 3vw, 2.4rem);
-    letter-spacing: -0.03em;
-  }
-
-  .next-title a {
-    text-decoration: none;
-  }
-
-  .next-title a:hover {
-    text-decoration: underline;
-  }
-
-  .next-when,
-  .next-speaker {
-    margin-bottom: 0.5rem;
-  }
-
-  .next-when {
-    color: var(--ink);
-  }
-
-  .next-when :global(.local-time) {
-    color: var(--ink-soft);
-    font-size: 0.95rem;
-  }
-
-  .next-speaker {
-    margin-bottom: 1.25rem;
-    color: var(--ink-soft);
-  }
-
-  .next-info h4 {
-    margin: 1.75rem 0 0.75rem;
-    font-size: 1.1rem;
-    letter-spacing: -0.01em;
-  }
-
-  .checks {
-    margin: 0 0 1.75rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .checks li {
-    position: relative;
-    margin-bottom: 0.6rem;
-    padding-left: 1.6rem;
-  }
-
-  .checks li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.55em;
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 2px;
-    background: var(--violet);
-  }
-
-  .details-link {
+  .all-workshops a {
     font-weight: 700;
     color: var(--blue);
-  }
-
-  .next-register :global(.reg) {
-    box-shadow: none;
-    border: 1.5px solid var(--line-strong);
   }
 
   .empty {
@@ -297,11 +160,5 @@ const otherPastEvents = pastEvents.filter((e) => e.data.type !== 'Summit');
 
   .card-grid > li > :global(*) {
     flex: 1;
-  }
-
-  @media (max-width: 1000px) {
-    .next-grid {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

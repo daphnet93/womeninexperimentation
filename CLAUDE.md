@@ -47,5 +47,5 @@ The copy should sound like a person from the community, not like AI.
 - Headlines are solid colour (white on navy, ink on paper). No gradient-filled text and no blurred glow backgrounds.
 - Buttons, chips and cards share light rounding (`--radius-sm`, `--radius`). No pill buttons.
 - The brand gradient is for small accents only (bars, borders, the experiment card).
-- Every main menu item is its own page (Events, Speakers, Newsletter, About), never a jump to a homepage section.
+- Every main menu item is its own page (Workshops, Events, Speakers, Newsletter, About), never a jump to a homepage section.
   Homepage blocks that also have a page live in `src/components/sections/` so both stay the same.

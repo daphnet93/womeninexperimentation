@@ -29,8 +29,9 @@ The site updates in about a minute.
 ### Adding a workshop
 
 All workshops live in one file: `src/data/workshops.ts`. Each one gets its own page at `/workshops/<slug>/`
-with a registration form. The next upcoming workshop is shown at the top of `/events/` with its sign-up form,
-and past workshops are listed underneath with what people walked away with.
+as a landing page you can share: the sign-up form sits at the top, with the date, the speaker, the partner and the
+fact that it is free. `/workshops/` shows the next workshop large, then past workshops with what people walked away
+with. `/events/` and the homepage link to the next workshop too.
 
 1. Open `src/data/workshops.ts`, copy a whole workshop block (from `{` to the matching `},`) and paste it below.
 2. Change the fields. The comments in the file explain each one. The most important:
@@ -144,7 +145,7 @@ src/
   layouts/Base.astro   <head>, SEO tags, header, footer
   components/          Header, Footer, Logo, EventCard, WorkshopCard, WorkshopRegistration
   components/sections/ Speakers, newsletter, about and sponsor blocks (homepage + their own pages)
-  pages/               Home, events (+ workshops), speakers, newsletter, about, .ics endpoints, 404
+  pages/               Home, workshops, events, speakers, newsletter, about, .ics endpoints, 404
   styles/global.css    Brand tokens (colours from the logo), typography, buttons
 public/                Favicons, social image, _redirects, _headers, robots.txt
 ```

@@ -1,4 +1,9 @@
 ---
+/**
+ * Workshop landing page: the link we share to drive sign-ups.
+ * Upcoming workshops get the form in the hero and a second call to action at the end.
+ * Past workshops show what people walked away with.
+ */
 import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
 import WorkshopRegistration from '../../components/WorkshopRegistration.astro';
@@ -28,13 +33,15 @@ interface Props {
 const { workshop: w } = Astro.props;
 const past = isPast(w);
 const draft = w.status === 'draft';
+const open = canRegister(w);
 const role = speakerLine(w);
-const hasPractical = Boolean(w.audience || w.format || w.recordingNote);
 const initials = w.speaker.name
   .split(' ')
   .map((part) => part[0])
   .slice(0, 2)
   .join('');
+const duration = w.durationMinutes ? `${w.durationMinutes} minutes` : undefined;
+const hasPractical = w.runningOrder.length > 0 || Boolean(w.audience || w.format) || (!past && w.whatToBring.length > 0);
 
 const jsonLd = draft
   ? undefined
@@ -42,13 +49,23 @@ const jsonLd = draft
       '@context': 'https://schema.org',
       '@type': 'Event',
       name: w.title,
-      description: w.abstract,
+      description: paragraphs(w.abstract)[0],
       startDate: startOf(w).toISOString(),
       ...(w.durationMinutes && { endDate: endOf(w).toISOString() }),
       eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
       eventStatus: 'https://schema.org/EventScheduled',
       location: { '@type': 'VirtualLocation', url: workshopUrl(w) },
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: 0,
+        priceCurrency: 'GBP',
+        url: workshopUrl(w),
+        availability: open ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+      },
       organizer: { '@type': 'Organization', name: site.name, url: site.url },
+      ...(w.partner && { sponsor: { '@type': 'Organization', name: w.partner.name, url: w.partner.url } }),
+      ...(w.speaker.headshot && { image: new URL(w.speaker.headshot, site.url).href }),
       performer: {
         '@type': 'Person',
         name: w.speaker.name,
@@ -60,76 +77,183 @@ const jsonLd = draft
 ---
 
 <Base title={w.shortTitle} description={paragraphs(w.abstract)[0]} jsonLd={jsonLd} noindex={draft}>
-  <section class="ws-hero dark">
-    <div class="container">
-      <a class="back" href="/events/"><span aria-hidden="true">←</span> All events</a>
-      <div class="hero-meta">
-        <span class="chip">Workshop</span>
-        <span class="chip">Online{w.durationMinutes && `, ${w.durationMinutes} min`}</span>
-        {draft && <span class="chip">Draft</span>}
-        {past && <span class="chip">Past workshop</span>}
-      </div>
-      <h1>{w.title}</h1>
+  <!-- HERO: what, when, who, free, partner, and the form -->
+  <section class="lp-hero dark">
+    <div class:list={['container hero-grid', { 'no-form': past }]}>
+      <div class="hero-copy">
+        <a class="back" href="/workshops/"><span aria-hidden="true">←</span> All workshops</a>
 
-      <div class="hero-facts">
-        <div class="fact">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
-          </svg>
-          <div>
-            <p class="fact-main">{ukDateLabel(w)}</p>
-            <p class="fact-sub">
-              {ukTimeLabel(w)} (UK time)
-              <LocalTime workshop={w} />
-            </p>
-          </div>
-        </div>
-        <div class="fact">
+        <ul class="hero-tags" role="list">
+          {!past && <li class="tag-free">Free to attend</li>}
+          <li>Online workshop</li>
+          {duration && <li>{duration}</li>}
+          {past && <li>Past workshop</li>}
+          {draft && <li>Draft</li>}
+        </ul>
+
+        <h1>{w.title}</h1>
+
+        <div class="hero-speaker">
           {
             w.speaker.headshot ? (
-              <img class="fact-avatar" src={w.speaker.headshot} alt="" width="44" height="44" />
+              <img src={w.speaker.headshot} alt="" width="72" height="72" />
             ) : (
-              <span class="fact-avatar initials" aria-hidden="true">
+              <span class="initials" aria-hidden="true">
                 {initials}
               </span>
             )
           }
-          <div>
-            <p class="fact-main">{w.speaker.name}</p>
-            {role && <p class="fact-sub">{role}</p>}
-          </div>
+          <p>
+            <span class="with">With</span>
+            <strong>{w.speaker.name}</strong>
+            {role && <span class="role">{role}</span>}
+          </p>
         </div>
+
+        <ul class="facts" role="list">
+          <li>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+            </svg>
+            <span>
+              <strong>{ukDateLabel(w)}</strong>
+              <span class="sub">{ukTimeLabel(w)} (UK time)</span>
+              {!past && <span class="sub local"><LocalTime workshop={w} /></span>}
+            </span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 7h12v10H3zM15 11l6-3v8l-6-3" />
+            </svg>
+            <span>
+              <strong>Online on Zoom</strong>
+              {!past && <span class="sub">Your personal join link arrives by email</span>}
+            </span>
+          </li>
+          {
+            !past && (
+              <li>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+                <span>
+                  <strong>Free to attend</strong>
+                  {w.recordingNote && <span class="sub">Recorded, and the replay goes to everyone who registers</span>}
+                </span>
+              </li>
+            )
+          }
+        </ul>
+
+        {
+          w.partner && (
+            <div class="hero-partner">
+              <span>In partnership with</span>
+              <a href={w.partner.url} target="_blank" rel="noopener">
+                {w.partner.logo ? <img src={w.partner.logo} alt={w.partner.name} height="28" /> : w.partner.name}
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </div>
+          )
+        }
+
+        {
+          open && (
+            <a class="btn btn-primary hero-cta" href="#register">
+              Register for free <span class="arrow" aria-hidden="true">↓</span>
+            </a>
+          )
+        }
       </div>
 
       {
-        canRegister(w) && (
-          <a class="btn btn-primary hero-cta" href="#register">
-            Register <span class="arrow" aria-hidden="true">↓</span>
-          </a>
+        !past && (
+          <div class="hero-form">
+            <WorkshopRegistration workshop={w} />
+          </div>
         )
       }
     </div>
   </section>
 
-  <section class="ws-main">
-    <div class:list={['container ws-grid', { 'is-past': past }]}>
-      <div class="ws-content">
-        <section aria-labelledby="about">
-          <h2 id="about">About the session</h2>
-          {paragraphs(w.abstract).map((p) => <p class="abstract">{p}</p>)}
-        </section>
+  <!-- ABOUT + TAKEAWAYS -->
+  <section class="section about">
+    <div class="container narrow">
+      <h2>About the session</h2>
+      {paragraphs(w.abstract).map((p) => <p class="abstract">{p}</p>)}
+    </div>
 
-        <section aria-labelledby="takeaways">
-          <h2 id="takeaways">{past ? 'What people walked away with' : "What you'll take away"}</h2>
-          <ul class="checks">
-            {w.takeaways.map((t) => <li>{t}</li>)}
-          </ul>
-        </section>
-
+    <div class="container">
+      <h2 class="takeaways-title" id="takeaways-title">{past ? 'What people walked away with' : "What you'll take away"}</h2>
+      <ul class="takeaways" role="list" aria-labelledby="takeaways-title">
         {
-          w.runningOrder.length > 0 && (
-            <section aria-labelledby="running-order">
-              <h2 id="running-order">Running order</h2>
+          w.takeaways.map((t) => (
+            <li>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              <p>{t}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- SPEAKER -->
+  <section class="section speaker-section">
+    <div class="container speaker-grid">
+      {
+        w.speaker.headshot ? (
+          <img class="speaker-photo" src={w.speaker.headshot} alt={`Photo of ${w.speaker.name}`} width="420" height="420" loading="lazy" />
+        ) : (
+          <span class="speaker-photo initials" aria-hidden="true">
+            {initials}
+          </span>
+        )
+      }
+      <div>
+        <h2>{past ? 'The speaker' : 'Your speaker'}</h2>
+        <p class="speaker-name">
+          {
+            w.speaker.url ? (
+              <a href={w.speaker.url} target="_blank" rel="noopener">
+                {w.speaker.name}
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            ) : (
+              w.speaker.name
+            )
+          }
+        </p>
+        {role && <p class="speaker-role">{role}</p>}
+        <p>{w.speaker.bio}</p>
+        {
+          w.speaker.links.length > 0 && (
+            <ul class="speaker-links" role="list">
+              {w.speaker.links.map((l) => (
+                <li>
+                  <a href={l.url} target="_blank" rel="noopener">
+                    {l.label}
+                    <span class="sr-only">(opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- RUNNING ORDER + PRACTICAL -->
+  {
+    hasPractical && (
+      <section class="section practical-section">
+        <div class="container practical-grid">
+          {w.runningOrder.length > 0 && (
+            <div>
+              <h2>Running order</h2>
               <ol class="agenda">
                 {w.runningOrder.map((r) => (
                   <li>
@@ -138,146 +262,134 @@ const jsonLd = draft
                   </li>
                 ))}
               </ol>
-            </section>
-          )
-        }
-
-        <section aria-labelledby="speaker">
-          <h2 id="speaker">{past ? 'The speaker' : 'Your speaker'}</h2>
-          <div class="speaker card">
-            {
-              w.speaker.headshot ? (
-                <img class="speaker-photo" src={w.speaker.headshot} alt={`Photo of ${w.speaker.name}`} width="120" height="120" />
-              ) : (
-                <span class="speaker-photo initials" aria-hidden="true">
-                  {initials}
-                </span>
-              )
-            }
-            <div>
-              <h3>
-                {
-                  w.speaker.url ? (
-                    <a href={w.speaker.url} target="_blank" rel="noopener">
-                      {w.speaker.name}
-                      <span class="sr-only">(opens in a new tab)</span>
-                    </a>
-                  ) : (
-                    w.speaker.name
-                  )
-                }
-              </h3>
-              {role && <p class="speaker-role">{role}</p>}
-              <p>{w.speaker.bio}</p>
-              {
-                w.speaker.links.length > 0 && (
-                  <ul class="speaker-links">
-                    {w.speaker.links.map((l) => (
-                      <li>
-                        <a href={l.url} target="_blank" rel="noopener">
-                          {l.label}
-                          <span class="sr-only">(opens in a new tab)</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )
-              }
             </div>
+          )}
+
+          <div>
+            {(w.audience || w.format) && (
+              <>
+                <h2>Good to know</h2>
+                <dl class="practical">
+                  {w.audience && (
+                    <div>
+                      <dt>Who it's for</dt>
+                      <dd>{w.audience}</dd>
+                    </div>
+                  )}
+                  {w.format && (
+                    <div>
+                      <dt>Format</dt>
+                      <dd>{w.format}</dd>
+                    </div>
+                  )}
+                  {!past && (
+                    <div>
+                      <dt>Cost</dt>
+                      <dd>Free</dd>
+                    </div>
+                  )}
+                  {w.recordingNote && !past && (
+                    <div>
+                      <dt>Recording</dt>
+                      <dd>{w.recordingNote}</dd>
+                    </div>
+                  )}
+                </dl>
+              </>
+            )}
+
+            {w.whatToBring.length > 0 && !past && (
+              <>
+                <h3 class="bring-title">What to bring</h3>
+                <ul class="bring">
+                  {w.whatToBring.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
-        </section>
+        </div>
+      </section>
+    )
+  }
 
-        {
-          hasPractical && (
-            <section aria-labelledby="practical">
-              <h2 id="practical">{past ? "Who it's for" : 'Good to know'}</h2>
-              <dl class="practical">
-                {w.audience && (
-                  <div>
-                    <dt>Who it's for</dt>
-                    <dd>{w.audience}</dd>
-                  </div>
-                )}
-                {w.format && (
-                  <div>
-                    <dt>Format</dt>
-                    <dd>{w.format}</dd>
-                  </div>
-                )}
-                {w.recordingNote && !past && (
-                  <div>
-                    <dt>Recording</dt>
-                    <dd>{w.recordingNote}</dd>
-                  </div>
-                )}
-              </dl>
-            </section>
-          )
-        }
-
-        {
-          w.whatToBring.length > 0 && (
-            <section aria-labelledby="bring">
-              <h2 id="bring">What to bring</h2>
-              <ul class="bring">
-                {w.whatToBring.map((item) => (
-                  <li>{item}</li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
-
-        {
-          w.partner && (
-            <div class="partner">
-              <p>In partnership with</p>
-              <a href={w.partner.url} target="_blank" rel="noopener" class="partner-logo">
-                {w.partner.logo ? (
-                  <img src={w.partner.logo} alt={w.partner.name} height="40" />
-                ) : (
-                  <span class="logo-slot">{w.partner.name}</span>
-                )}
-                <span class="sr-only">(opens in a new tab)</span>
-              </a>
-            </div>
-          )
-        }
-
-        {
-          past && (
-            <p class="past-note">
-              This workshop has taken place. <a href="/events/">See what's coming up next</a>
+  <!-- PARTNER -->
+  {
+    w.partner && (
+      <section class="partner-band">
+        <div class="container partner-inner">
+          <a class="partner-logo" href={w.partner.url} target="_blank" rel="noopener">
+            {w.partner.logo ? <img src={w.partner.logo} alt={w.partner.name} height="56" /> : <span>{w.partner.name}</span>}
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+          <div>
+            <h2>In partnership with {w.partner.name}</h2>
+            <p>
+              We run this workshop together with {w.partner.name}.{w.partner.description && ` ${w.partner.description}`}
             </p>
-          )
-        }
-      </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
-      {
-        !past && (
-          <aside class="ws-aside" aria-label="Registration">
-            <WorkshopRegistration workshop={w} />
-          </aside>
-        )
-      }
-    </div>
-  </section>
+  <!-- FINAL CALL TO ACTION -->
+  {
+    open && (
+      <section class="final-cta dark">
+        <div class="container final-inner">
+          <h2>Join us on {ukDateLabel(w)}.</h2>
+          <p class="lede">
+            It's free and online.{w.recordingNote && " Can't make it live? Register anyway and you'll get the replay."}
+          </p>
+          <a class="btn btn-light" href="#register">
+            Register for free <span class="arrow" aria-hidden="true">↑</span>
+          </a>
+        </div>
+      </section>
+    )
+  }
+  {
+    past && (
+      <section class="final-cta dark">
+        <div class="container final-inner">
+          <h2>This workshop has taken place.</h2>
+          <p class="lede">See which workshop is next, and sign up while it's open.</p>
+          <a class="btn btn-light" href="/workshops/">
+            Upcoming workshops <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+    )
+  }
 </Base>
 
-
 <style>
-  .ws-hero {
-    padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 6rem);
+  /* Hero ------------------------------------------------------------------- */
+  .lp-hero {
+    padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.5rem, 7vw, 5.5rem);
     background: var(--navy);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .hero-grid.no-form {
+    grid-template-columns: minmax(0, 52rem);
   }
 
   .back {
     display: inline-block;
-    margin-bottom: 2rem;
-    font-size: 0.92rem;
+    margin-bottom: 1.75rem;
+    font-size: 0.95rem;
     font-weight: 600;
     text-decoration: none;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(255, 255, 255, 0.82);
   }
 
   .back:hover {
@@ -285,179 +397,280 @@ const jsonLd = draft
     text-decoration: underline;
   }
 
-  .hero-meta {
+  .hero-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-bottom: 1.5rem;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
   }
 
-  .ws-hero h1 {
-    max-width: 24ch;
-    font-size: clamp(2rem, 4.2vw, 3.4rem);
-    margin-bottom: 2.25rem;
-  }
-
-  .hero-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.25rem 3rem;
-    margin-bottom: 2rem;
-  }
-
-  .fact {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-  }
-
-  .fact > svg {
-    flex-shrink: 0;
-    color: var(--orange);
-  }
-
-  .fact p {
-    margin: 0;
-    line-height: 1.4;
-  }
-
-  .fact-main {
+  .hero-tags li {
+    padding: 0.35rem 0.8rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 0.9rem;
     font-weight: 700;
   }
 
-  .fact-sub {
-    color: rgba(255, 255, 255, 0.82);
-    font-size: 0.95rem;
+  .hero-tags .tag-free {
+    background: #e3f6ea;
+    color: #166534;
   }
 
-  .fact-avatar {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
+  .lp-hero h1 {
+    max-width: 22ch;
+    margin-bottom: 1.75rem;
+    font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+  }
+
+  .hero-speaker {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .hero-speaker img,
+  .hero-speaker .initials {
+    flex: none;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     object-fit: cover;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+  }
+
+  .hero-speaker p {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .hero-speaker .with {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .hero-speaker strong {
+    font-size: 1.2rem;
+  }
+
+  .hero-speaker .role {
+    color: rgba(255, 255, 255, 0.82);
   }
 
   .initials {
     display: grid;
     place-items: center;
-    background: var(--gradient);
+    background: var(--violet);
     color: var(--white);
     font-weight: 800;
   }
 
-  .hero-cta {
-    display: none;
-  }
-
-  .ws-grid {
+  .facts {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
-    gap: clamp(2rem, 5vw, 4.5rem);
-    align-items: start;
+    gap: 1rem;
+    margin: 0 0 2rem;
+    padding: 1.25rem 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    list-style: none;
   }
 
-  .ws-grid.is-past {
-    grid-template-columns: minmax(0, 46rem);
+  .facts li {
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
   }
 
-  .past-note {
-    margin: 2.5rem 0 0;
-    padding: 1.25rem 1.5rem;
+  .facts svg {
+    flex: none;
+    margin-top: 0.15rem;
+    color: var(--orange);
+  }
+
+  .facts li > span {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.45;
+  }
+
+  .facts .sub {
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .hero-partner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .hero-partner a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
     border-radius: var(--radius-sm);
-    background: var(--paper-2);
-    font-weight: 600;
-  }
-
-  .speaker h3 a {
+    background: var(--white);
+    color: var(--ink);
+    font-weight: 800;
     text-decoration: none;
   }
 
-  .speaker h3 a:hover {
+  .hero-partner img {
+    display: block;
+    width: auto;
+    height: 28px;
+  }
+
+  .hero-cta {
+    display: none;
+    margin-top: 1.75rem;
+  }
+
+  .hero-form {
+    color: var(--ink);
+  }
+
+  /* About + takeaways ------------------------------------------------------- */
+  .narrow {
+    max-width: calc(46rem + 2 * var(--gutter));
+  }
+
+  .about h2,
+  .speaker-grid h2 {
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+  }
+
+  .abstract {
+    font-size: 1.15rem;
+    line-height: 1.7;
+  }
+
+  .takeaways-title {
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+  }
+
+  .takeaways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .takeaways li {
+    padding: 1.5rem;
+    border-top: 4px solid var(--violet);
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .takeaways svg {
+    display: block;
+    margin-bottom: 0.9rem;
+    color: var(--violet);
+  }
+
+  .takeaways p {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  /* Speaker ------------------------------------------------------------------ */
+  .speaker-section {
+    background: var(--paper-2);
+  }
+
+  .speaker-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  .speaker-photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    object-fit: cover;
+    box-shadow: var(--shadow);
+  }
+
+  .speaker-photo.initials {
+    font-size: 5rem;
+  }
+
+  .speaker-name {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .speaker-name a {
+    text-decoration: none;
+  }
+
+  .speaker-name a:hover {
     text-decoration: underline;
+  }
+
+  .speaker-role {
+    margin-bottom: 1rem;
+    font-weight: 600;
+    color: var(--ink-soft);
   }
 
   .speaker-links {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 1.25rem;
-    margin: 0.75rem 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .speaker-links a {
     color: var(--blue);
   }
 
-  .ws-content {
-    padding-block: clamp(3rem, 6vw, 4.5rem) var(--section);
-  }
-
-  .ws-content > section + section {
-    margin-top: clamp(2.75rem, 5vw, 3.75rem);
-  }
-
-  .ws-content h2 {
-    font-size: clamp(1.5rem, 2.6vw, 2rem);
-    margin-bottom: 1.1rem;
-  }
-
-  .abstract {
-    font-size: 1.15rem;
-    line-height: 1.7;
-    max-width: 42rem;
-  }
-
-  .checks {
+  /* Running order + practical -------------------------------------------------- */
+  .practical-grid {
     display: grid;
-    gap: 0.85rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    max-width: 42rem;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: start;
   }
 
-  .checks li {
-    position: relative;
-    padding-left: 2.1rem;
-  }
-
-  .checks li::before {
-    content: '✓';
-    position: absolute;
-    left: 0;
-    top: 0.15em;
-    display: grid;
-    place-items: center;
-    width: 1.4rem;
-    height: 1.4rem;
-    border-radius: 50%;
-    background: var(--gradient);
-    color: var(--white);
-    font-size: 0.78rem;
-    font-weight: 800;
+  .practical-grid h2 {
+    font-size: clamp(1.6rem, 2.6vw, 2.1rem);
   }
 
   .agenda {
     margin: 0;
     padding: 0;
+    border-left: 2px solid var(--line-strong);
     list-style: none;
-    border-left: 2px solid var(--line);
-    max-width: 42rem;
   }
 
   .agenda li {
     position: relative;
     display: grid;
-    grid-template-columns: 7.5rem 1fr;
+    grid-template-columns: 6.5rem 1fr;
     gap: 1rem;
     padding: 0 0 1.25rem 1.5rem;
-  }
-
-  .agenda li:last-child {
-    padding-bottom: 0;
   }
 
   .agenda li::before {
@@ -467,65 +680,23 @@ const jsonLd = draft
     top: 0.45em;
     width: 12px;
     height: 12px;
+    border: 3px solid var(--magenta-text);
     border-radius: 50%;
-    background: var(--white);
-    border: 3px solid var(--magenta);
+    background: var(--paper);
   }
 
   .agenda-time {
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
     color: var(--magenta-text);
   }
 
-  .speaker {
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: 1.5rem;
-    align-items: start;
-    padding: 1.75rem;
-    max-width: 42rem;
-  }
-
-  .speaker-photo {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    object-fit: cover;
-    font-size: 2.2rem;
-  }
-
-  .speaker h3 {
-    margin-bottom: 0.2rem;
-  }
-
-  .speaker-role {
-    margin-bottom: 0.9rem;
-    font-weight: 600;
-    color: var(--ink-soft);
-  }
-
-  .speaker p:last-child {
-    margin-bottom: 0;
-  }
-
   .practical {
-    display: grid;
-    gap: 0;
     margin: 0;
-    max-width: 42rem;
   }
 
   .practical div {
-    display: grid;
-    grid-template-columns: 9rem 1fr;
-    gap: 1rem;
-    padding: 1rem 0;
+    padding: 0.9rem 0;
     border-bottom: 1px solid var(--line);
-  }
-
-  .practical div:first-child {
-    padding-top: 0;
   }
 
   .practical dt {
@@ -533,107 +704,121 @@ const jsonLd = draft
   }
 
   .practical dd {
-    margin: 0;
+    margin: 0.2rem 0 0;
     color: var(--ink-soft);
+  }
+
+  .bring-title {
+    margin-top: 2.25rem;
+    font-size: 1.3rem;
   }
 
   .bring {
     margin: 0;
-    padding-left: 1.25rem;
-    max-width: 42rem;
+    padding-left: 1.2rem;
   }
 
   .bring li {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.5rem;
   }
 
   .bring li::marker {
     color: var(--magenta-text);
   }
 
-  .partner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem 1.5rem;
-    margin-top: clamp(3rem, 6vw, 4rem);
-    padding: 1.5rem 1.75rem;
-    border-radius: var(--radius);
-    background: var(--paper-2);
-    max-width: 42rem;
+  /* Partner ---------------------------------------------------------------- */
+  .partner-band {
+    padding-block: clamp(2.5rem, 6vw, 4rem);
+    border-block: 1px solid var(--line);
+    background: var(--white);
   }
 
-  .partner p {
-    margin: 0;
-    font-weight: 700;
-    color: var(--ink-soft);
+  .partner-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1.5rem, 5vw, 4rem);
+    align-items: center;
   }
 
   .partner-logo {
-    display: inline-flex;
+    display: grid;
+    place-items: center;
+    min-width: 220px;
+    min-height: 110px;
+    padding: 1.5rem 2rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius);
+    font-size: 1.5rem;
+    font-weight: 800;
     text-decoration: none;
   }
 
   .partner-logo img {
-    height: 40px;
+    display: block;
     width: auto;
+    height: 56px;
   }
 
-  .logo-slot {
-    display: inline-grid;
-    place-items: center;
-    min-width: 9rem;
-    height: 48px;
-    padding: 0 1.25rem;
-    border: 2px dashed rgba(20, 22, 46, 0.25);
-    border-radius: var(--radius-sm);
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--ink);
+  .partner-inner h2 {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
   }
 
-  .ws-aside {
-    position: sticky;
-    top: 6rem;
-    margin-top: -3rem;
-    margin-bottom: var(--section);
+  .partner-inner p {
+    max-width: 40rem;
+    margin: 0;
+    color: var(--ink-soft);
   }
 
+  /* Final CTA ---------------------------------------------------------------- */
+  .final-cta {
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    background: var(--violet);
+    text-align: center;
+  }
+
+  .final-inner {
+    max-width: 46rem;
+  }
+
+  .final-cta h2 {
+    font-size: clamp(2rem, 4.4vw, 3.2rem);
+  }
+
+  .final-cta .lede {
+    margin-inline: auto;
+    margin-bottom: 2rem;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .final-cta :focus-visible {
+    outline-color: var(--white);
+  }
+
+  /* Responsive ------------------------------------------------------------- */
   @media (max-width: 1000px) {
-    .ws-grid {
+    .hero-grid,
+    .speaker-grid,
+    .practical-grid {
       grid-template-columns: 1fr;
-    }
-
-    .ws-aside {
-      position: static;
-      margin: -2.5rem 0 0;
-      grid-row: 2;
-    }
-
-    .ws-content {
-      grid-row: 1;
     }
 
     .hero-cta {
       display: inline-flex;
     }
-  }
-
-  @media (max-width: 560px) {
-    .agenda li,
-    .practical div {
-      grid-template-columns: 1fr;
-      gap: 0.2rem;
-    }
-
-    .speaker {
-      grid-template-columns: 1fr;
-    }
 
     .speaker-photo {
-      width: 88px;
-      height: 88px;
-      font-size: 1.6rem;
+      max-width: 320px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .partner-inner {
+      grid-template-columns: 1fr;
+    }
+
+    .agenda li {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
     }
   }
 </style>

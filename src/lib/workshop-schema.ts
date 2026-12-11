@@ -44,6 +44,8 @@ export const workshopSchema = z
         name: z.string().min(1),
         url: z.url(),
         logo: z.string().startsWith('/').optional(),
+        /** One or two sentences about the partner, shown in the partner block. */
+        description: z.string().min(1).optional(),
       })
       .optional(),
     /** The partner opt-in text next to the checkbox. Needed when the workshop has a partner and is open. */

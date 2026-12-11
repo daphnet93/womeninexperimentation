@@ -1,0 +1,131 @@
+---
+import Base from '../../layouts/Base.astro';
+import NextWorkshop from '../../components/NextWorkshop.astro';
+import WorkshopCard from '../../components/WorkshopCard.astro';
+import NewsletterSection from '../../components/sections/NewsletterSection.astro';
+import { getListedWorkshops } from '../../lib/workshops';
+
+const { upcoming, past } = getListedWorkshops();
+const [next, ...later] = upcoming;
+---
+
+<Base
+  title="Workshops"
+  description="Free online workshops from Women in Experimentation, run by practitioners in experimentation, CRO and growth. Register, join on Zoom, or get the replay."
+>
+  <section class="page-hero dark">
+    <div class="container">
+      <h1>Free online workshops.</h1>
+      <p class="lede">
+        An hour on Zoom with someone who does the work, and time to try it yourself. Everyone is welcome and it costs
+        nothing to join.
+      </p>
+    </div>
+  </section>
+
+  <section class="section upcoming" aria-labelledby="next-title">
+    <div class="container">
+      <h2 id="next-title" class="list-title">Next workshop</h2>
+      {
+        next ? (
+          <NextWorkshop workshop={next} level={3} />
+        ) : (
+          <p class="lede empty">
+            The next workshop is being planned. Sign up for the newsletter below to hear about it first.
+          </p>
+        )
+      }
+
+      {
+        later.length > 0 && (
+          <>
+            <h2 class="list-title later-title">Also coming up</h2>
+            <ul class="card-grid" role="list">
+              {later.map((w) => (
+                <li>
+                  <WorkshopCard workshop={w} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    past.length > 0 && (
+      <section class="section past" aria-labelledby="past-title">
+        <div class="container">
+          <h2 id="past-title" class="list-title">Past workshops</h2>
+          <ul class="card-grid" role="list">
+            {past.map((w) => (
+              <li>
+                <WorkshopCard workshop={w} />
+              </li>
+            ))}
+          </ul>
+          <p class="summits">
+            Looking for the summit? <a href="/events/">See all our events</a>.
+          </p>
+        </div>
+      </section>
+    )
+  }
+
+  <NewsletterSection title="Hear about the next workshop first." />
+</Base>
+
+<style>
+  .page-hero {
+    padding-block: clamp(3.5rem, 7vw, 5.5rem);
+    background: var(--navy);
+  }
+
+  .page-hero .lede {
+    margin: 0;
+  }
+
+  .list-title {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    margin-bottom: 1.75rem;
+  }
+
+  .later-title {
+    margin-top: clamp(3.5rem, 7vw, 5rem);
+  }
+
+  .past {
+    padding-top: 0;
+  }
+
+  .empty {
+    max-width: 44rem;
+  }
+
+  .summits {
+    margin: 2.5rem 0 0;
+  }
+
+  .summits a {
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card-grid > li {
+    display: flex;
+  }
+
+  .card-grid > li > :global(*) {
+    flex: 1;
+  }
+</style>

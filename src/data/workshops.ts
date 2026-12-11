@@ -71,13 +71,14 @@ export const workshops: WorkshopInput[] = [
       role: 'Senior Data Scientist, Growth Data Science',
       company: 'Atlassian',
       bio: 'Elektra works on scaling experimentation, and on where AI agents fit into it. She helped move experimentation at Atlassian from a small central data science team to the product and engineering teams who build the features, including the self-serve platform, metric library and training that made that shift work.',
-      // headshot: '/workshops/speakers/elektra-neocleous.jpg',
+      headshot: '/workshops/speakers/elektra-neocleous.webp',
     },
 
     partner: {
       name: 'Convert',
       url: 'https://www.convert.com',
-      // logo: '/workshops/partners/convert.svg',
+      logo: '/workshops/partners/convert.png',
+      description: 'Convert is also the partner behind our annual summit.',
     },
 
     // Shown next to the opt-in checkbox and saved word-for-word with each registration.

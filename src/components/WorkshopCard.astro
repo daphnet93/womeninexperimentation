@@ -22,9 +22,9 @@ const initials = w.speaker.name
       <span class="badge-month">{badge.month}</span>
     </span>
     <div class="meta">
-      <span class="chip">Workshop</span>
+      {past ? <span class="chip">Workshop</span> : <span class="chip chip-open">Free</span>}
       {w.durationMinutes && <span class="chip">{w.durationMinutes} min</span>}
-      {!past && (canRegister(w) ? <span class="chip chip-open">Registration open</span> : <span class="chip">Registration closed</span>)}
+      {!past && (canRegister(w) ? <span class="chip">Registration open</span> : <span class="chip">Registration closed</span>)}
     </div>
   </div>
   <h3><a href={href}>{w.shortTitle}</a></h3>
