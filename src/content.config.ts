@@ -20,7 +20,7 @@ const events = defineCollection({
       end: z.coerce.date().optional(),
       /** Shown instead of a date when `start` is empty, e.g. "Date TBD · 2026". */
       dateLabel: z.string().optional(),
-      /** The time as you want it shown, e.g. "15:00–18:00 CET". Leave out for all-day or date-only events. */
+      /** The time as you want it shown, e.g. "15:00-18:00 CET". Leave out for all-day or date-only events. */
       time: z.string().optional(),
       format: z.enum(['online', 'in-person', 'hybrid']).default('online'),
       /** City / venue, or "Online". */
@@ -44,7 +44,9 @@ const events = defineCollection({
           }),
         )
         .default([]),
-      /** Featured events get the big spot on the homepage. */
+      /** Set to true once an undated event has happened, so it moves to "Past events". Dated events move by themselves. */
+      past: z.boolean().default(false),
+      /** Featured events are listed first among upcoming events. */
       featured: z.boolean().default(false),
       /** Set to true to hide an event from the site without deleting it. */
       draft: z.boolean().default(false),

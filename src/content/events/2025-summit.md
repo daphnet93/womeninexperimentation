@@ -15,4 +15,4 @@ On 9 July 2025 we ran the Women in Experimentation Summit together with Convert:
 
 Across our 2024 and 2025 summits, **1,000+ people** joined us. Thank you to every speaker, attendee and sponsor who made it happen.
 
-Want to hear about the next one? Have a look at the [2026 summit](/events/2026-summit/).
+Read about the [2026 summit](/events/2026-summit/), or see our [upcoming workshops](/workshops/).

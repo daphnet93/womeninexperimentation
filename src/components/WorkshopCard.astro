@@ -1,0 +1,187 @@
+---
+import { type Workshop, dateBadge, ukDateLabel, ukTimeLabel, isPast, canRegister } from '../lib/workshops';
+
+interface Props {
+  workshop: Workshop;
+}
+const { workshop: w } = Astro.props;
+const badge = dateBadge(w);
+const past = isPast(w);
+const href = `/workshops/${w.slug}/`;
+const initials = w.speaker.name
+  .split(' ')
+  .map((part) => part[0])
+  .slice(0, 2)
+  .join('');
+---
+
+<article class:list={['workshop-card', { past }]}>
+  <div class="top">
+    <span class="badge">
+      <span class="badge-day">{badge.day}</span>
+      <span class="badge-month">{badge.month}</span>
+    </span>
+    <div class="meta">
+      <span class="chip">Workshop</span>
+      <span class="chip">{w.durationMinutes} min</span>
+      {!past && (canRegister(w) ? <span class="chip chip-open">Registration open</span> : <span class="chip">Registration closed</span>)}
+    </div>
+  </div>
+  <h3><a href={href}>{w.shortTitle}</a></h3>
+  <p class="when">{ukDateLabel(w)} · {ukTimeLabel(w)}</p>
+  <p class="speaker">
+    {
+      w.speaker.headshot ? (
+        <img src={w.speaker.headshot} alt="" width="36" height="36" loading="lazy" />
+      ) : (
+        <span class="avatar" aria-hidden="true">
+          {initials}
+        </span>
+      )
+    }
+    <span><strong>{w.speaker.name}</strong>, {w.speaker.company}</span>
+  </p>
+  <p class="summary">{w.abstract}</p>
+  <span class="more" aria-hidden="true">{past ? 'Read more' : 'View and register'} <span>→</span></span>
+</article>
+
+<style>
+  .workshop-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 1.6rem;
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .workshop-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 2px rgba(11, 14, 46, 0.06),
+      0 24px 50px -18px rgba(11, 14, 46, 0.3);
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    min-width: 3.6rem;
+    padding: 0.55rem 0.6rem;
+    border-radius: 14px;
+    background: var(--navy);
+    color: var(--white);
+    line-height: 1;
+  }
+
+  .past .badge {
+    background: var(--ink-soft);
+  }
+
+  .badge-day {
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+
+  .badge-month {
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--orange);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .chip-open {
+    background: rgba(34, 197, 94, 0.14);
+    color: #166534;
+  }
+
+  h3 {
+    margin-bottom: 0.4rem;
+    font-size: 1.3rem;
+  }
+
+  h3 a {
+    text-decoration: none;
+  }
+
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .when {
+    margin-bottom: 1rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--magenta-text);
+  }
+
+  .speaker {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+  }
+
+  .speaker img,
+  .avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    background: var(--gradient);
+    color: var(--white);
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+
+  .summary {
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.98rem;
+    color: var(--ink-soft);
+  }
+
+  .more {
+    font-weight: 700;
+  }
+
+  .more span {
+    display: inline-block;
+    transition: transform 0.2s;
+  }
+
+  .workshop-card:hover .more span {
+    transform: translateX(4px);
+  }
+</style>

@@ -5,9 +5,13 @@ export type EventEntry = CollectionEntry<'events'>;
 const DISPLAY_TZ = 'Europe/Amsterdam';
 const DAY = 24 * 60 * 60 * 1000;
 
-/** An event counts as upcoming until the end of the day it ends (or starts). Undated events are upcoming. */
+/**
+ * An event counts as upcoming until the end of the day it ends (or starts).
+ * Undated events are upcoming unless they are marked `past: true`.
+ */
 export function isUpcoming(event: EventEntry, now = new Date()): boolean {
-  const { start, end } = event.data;
+  const { start, end, past } = event.data;
+  if (past) return false;
   if (!start) return true;
   return (end ?? start).getTime() + DAY > now.getTime();
 }
@@ -20,9 +24,17 @@ export async function getEvents() {
     .sort((a, b) => (a.data.start?.getTime() ?? Infinity) - (b.data.start?.getTime() ?? Infinity));
   const past = all
     .filter((e) => !isUpcoming(e))
-    .sort((a, b) => (b.data.start?.getTime() ?? 0) - (a.data.start?.getTime() ?? 0));
-  const featured = upcoming.find((e) => e.data.featured) ?? upcoming[0];
-  return { all, upcoming, past, featured };
+    // newest first; undated past events (no start) go by their dateLabel year, else first
+    .sort((a, b) => sortKey(b) - sortKey(a));
+  // featured events go first among upcoming ones
+  upcoming.sort((a, b) => Number(b.data.featured) - Number(a.data.featured));
+  return { all, upcoming, past };
+}
+
+function sortKey(e: EventEntry): number {
+  if (e.data.start) return e.data.start.getTime();
+  const year = e.data.dateLabel?.match(/\d{4}/)?.[0];
+  return year ? Date.UTC(Number(year), 11, 31) : Number.MAX_SAFE_INTEGER;
 }
 
 export function formatDate(date: Date, opts: Intl.DateTimeFormatOptions = {}) {
@@ -35,7 +47,7 @@ export function formatDate(date: Date, opts: Intl.DateTimeFormatOptions = {}) {
   }).format(date);
 }
 
-/** Human date for an event, e.g. "9 July 2025", "9–10 July 2025" or its dateLabel. */
+/** Human date for an event, e.g. "9 July 2025", "9-10 July 2025" or its dateLabel. */
 export function eventDateLabel(event: EventEntry): string {
   const { start, end, dateLabel } = event.data;
   if (!start) return dateLabel ?? 'Date to be announced';

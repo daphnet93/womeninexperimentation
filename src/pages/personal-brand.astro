@@ -13,7 +13,7 @@ const modules = [
     text: "Discover the overlap between what you love, what you're great at, and what the market needs so you can stand out in a crowded industry. Learn how to create your proposition and how to stand out by being truly yourself.",
   },
   {
-    title: 'Create content that you’re proud of',
+    title: "Create content that you're proud of",
     text: 'Move from "I don\'t know what to say" to a clear strategy with an unlimited idea backlog. Learn the "Value-First" editing process that turns your thoughts into scroll-stopping hooks and engaging posts.',
   },
   {
@@ -36,12 +36,11 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
   <section class="pb-hero dark">
     <div class="container pb-hero-grid">
       <div>
-        <p class="eyebrow">Personal Brand · Live cohort</p>
-        <h1>Become the <span class="gradient-text">recognizable expert</span> you were meant to be.</h1>
+        <h1>Become the recognizable expert you were meant to be.</h1>
         <p class="lede">And please, do one thing: stop waiting for permission.</p>
         <ul class="checks">
           <li>Learn about your why and how to share an intentional image with the world</li>
-          <li>Become confident and understand those ‘little voices’ in your head</li>
+          <li>Become confident and understand those 'little voices' in your head</li>
           <li>Build a better network, grow your career and take charge</li>
         </ul>
         <a class="btn btn-primary" href="#join">Build your personal brand <span class="arrow" aria-hidden="true">↓</span></a>
@@ -61,7 +60,7 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
       <p>Trusted by people working at</p>
       <ul>
         {companies.map((c) => <li>{c}</li>)}
-        <li class="and-more">and more…</li>
+        <li class="and-more">and more</li>
       </ul>
     </div>
   </section>
@@ -69,22 +68,21 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
   <section class="section">
     <div class="container">
       <div class="section-head reveal">
-        <p class="eyebrow">Stop being invisible</p>
         <h2>You do the work. Somebody else gets seen.</h2>
       </div>
       <div class="problems">
         <article class="card problem reveal">
           <h3>Your value is hidden</h3>
           <p>
-            You do the work. You get the results. But when promotions or high-profile projects come around, you’re
-            skipped over. You’re seen as the "helpful assistant" who takes the notes and loads the dishwasher, rather than
-            the expert leader who drives the strategy. You’ve been taught to wait until you’re "ready" or have permission
+            You do the work. You get the results. But when promotions or high-profile projects come around, you're
+            skipped over. You're seen as the "helpful assistant" who takes the notes and loads the dishwasher, rather than
+            the expert leader who drives the strategy. You've been taught to wait until you're "ready" or have permission
             to speak up, while your expertise is questioned faster than your male peers.
           </p>
           <p class="result"><strong>The result:</strong> your career is stagnant because your value is hidden.</p>
         </article>
         <article class="card problem reveal">
-          <h3>Being ‘cringy’ is the investment to pay</h3>
+          <h3>Being 'cringy' is the investment to pay</h3>
           <p>
             You know you should be posting on LinkedIn, but the thought of hitting "Post" fills you with dread. You
             struggle with imposter syndrome, fear of looking stupid, or the belief that you have nothing unique to say.
@@ -103,9 +101,8 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
   <section class="section dark curriculum">
     <div class="container">
       <div class="section-head reveal">
-        <p class="eyebrow">What you’ll learn</p>
         <h2>Stop visibility paralysis and being afraid of what others think.</h2>
-        <p class="lede">This isn’t about going viral or becoming a ‘guru’. It’s about you living your best life.</p>
+        <p class="lede">This isn't about going viral or becoming a 'guru'. It's about you living your best life.</p>
       </div>
       <ol class="modules">
         {
@@ -127,7 +124,6 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
     <div class="container">
       <div class="offer reveal">
         <div>
-          <p class="eyebrow">Become who you are meant to be</p>
           <h2>Join the next live cohort.</h2>
           <ul class="checks">
             {included.map((item) => <li>{item}</li>)}
@@ -148,17 +144,16 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
         <Image src={daphne} alt="Daphne Tideman" widths={[300, 540]} sizes="260px" />
       </div>
       <div class="reveal">
-        <p class="eyebrow">Why we want to help you</p>
         <h2>We built a {stats.members} community with our personal brands.</h2>
         <p class="lede">
           Lucia & Daphne are co-founders of Women in Experimentation: a {stats.members} powerful community built with the
           help of their personal brands.
         </p>
         <p>
-          We’ve used the tactics we share to generate over €450,000 in revenue (Lucia) and build a newsletter to 2,800+
+          We've used the tactics we share to generate over €450,000 in revenue (Lucia) and build a newsletter to 2,800+
           subscribers (Daphne) while she was paid to write other content as well.
         </p>
-        <p>We didn’t achieve these goals by going viral, but by being the best we could give to the world.</p>
+        <p>We didn't achieve these goals by going viral, but by being the best we could give to the world.</p>
         <p>
           <strong>Our why?</strong> Helping people (especially women) grow and live the lives they are meant to live, by
           taking small, humane, understandable steps.
@@ -171,10 +166,7 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
 <style>
   .pb-hero {
     padding-block: clamp(4rem, 9vw, 7rem);
-    background:
-      radial-gradient(circle at 100% 0%, rgba(250, 113, 69, 0.4), transparent 40%),
-      radial-gradient(circle at 0% 100%, rgba(122, 59, 181, 0.55), transparent 45%),
-      var(--navy);
+    background: var(--navy);
   }
 
   .pb-hero-grid {
@@ -224,11 +216,9 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
 
   .price-label {
     margin-bottom: 0.25rem;
-    font-size: 0.78rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--magenta);
+    color: var(--magenta-text);
   }
 
   .price {
@@ -266,10 +256,8 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
 
   .trusted p {
     margin: 0;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 0.95rem;
+    font-weight: 600;
     color: var(--ink-soft);
   }
 
@@ -285,7 +273,6 @@ const included = ['A live cohort', '2 × 1.5 hours of live sessions', 'Community
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--ink);
-    opacity: 0.8;
   }
 
   .trusted .and-more {

@@ -10,7 +10,7 @@ stays live, so you can't take the site down by accident.
 
 ## Making everyday changes (no coding needed)
 
-You can do all of this in the GitHub website: open the file, click the ✏️ pencil icon, edit, then **Commit changes**.
+You can do all of this in the GitHub website: open the file, click the pencil icon, edit, then **Commit changes**.
 The site updates in about a minute.
 
 | I want to…                                      | Edit this file                                    |
@@ -18,10 +18,50 @@ The site updates in about a minute.
 | Change a link (Slack form, newsletter, sponsor) | `src/config.ts` → `links`                         |
 | Update member / newsletter numbers              | `src/config.ts` → `stats`                         |
 | Change the menu                                 | `src/config.ts` → `nav`                           |
+| Add or edit a **workshop**                      | `src/data/workshops.ts` (see below)               |
 | Add or edit an **event**                        | `src/content/events/` (see below)                 |
+| Change the member quotes                        | `src/config.ts` → `testimonials`                  |
+| Change who runs WiE                             | `src/config.ts` → `founders` and `team`           |
 | Change homepage text                            | `src/pages/index.astro`                           |
 | Change the Personal Brand page                  | `src/pages/personal-brand.astro`                  |
 | Add redirects from old URLs                     | `public/_redirects`                               |
+
+### Adding a workshop
+
+All workshops live in one file: `src/data/workshops.ts`. Each one gets its own page at `/workshops/<slug>/`
+with a registration form, and a card on `/workshops/`, `/events/` and the homepage.
+
+1. Open `src/data/workshops.ts`, copy a whole workshop block (from `{` to the matching `},`) and paste it below.
+2. Change the fields. The comments in the file explain each one. The most important:
+   - `slug`: the web address, lowercase with dashes, e.g. `pricing-experiments`. Must be unique.
+   - `status`: `'draft'` (preview page only: not listed, hidden from Google, no form), `'open'` (form shown),
+     `'closed'` (listed, but the form says registration has closed) or `'past'`.
+   - `start` and `timezone`: e.g. `'2027-03-02T16:00'` and `'Europe/London'`. Visitors also see the time in their own timezone.
+3. Speaker photo: upload a square image to `public/workshops/speakers/` and set `headshot: '/workshops/speakers/name.jpg'`.
+   Partner logo: upload to `public/workshops/partners/` and set `logo: '/workshops/partners/convert.svg'`.
+4. Commit. If a field is missing or wrong, the build stops with a message saying which workshop and which field,
+   and the live site stays as it was.
+
+Tip: text that contains an apostrophe (`don't`) must be wrapped in double quotes: `"Please don't..."`.
+
+Workshops move to **Past workshops** automatically once they have ended (with the nightly rebuild).
+
+### Workshop registrations (backend: not live yet)
+
+The form, the thank-you message and the calendar buttons are built. The part that receives registrations
+(`/api/register`), saves them to a Google Sheet and registers people in Zoom comes next. Until then, submitting the
+form shows an error, so keep workshops on `'draft'` or announce them with another sign-up link.
+
+When it's added, it will use the settings listed in `.env.example`:
+
+- **Google Sheet**: create a Google Cloud service account, share the Sheet with its email address as an Editor, and
+  add `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_PRIVATE_KEY` in Cloudflare
+  (**Workers & Pages → womeninexperimentation → Settings → Variables and Secrets**, as secrets).
+- **Zoom**: off by default. To switch it on, create a Zoom Server-to-Server OAuth app, add `ZOOM_ACCOUNT_ID`,
+  `ZOOM_CLIENT_ID` and `ZOOM_CLIENT_SECRET` as secrets, set `ZOOM_ENABLED` to `true`, and give each workshop a
+  `zoomType` (`'meeting'` or `'webinar'`) and `zoomId`.
+
+Never put keys or passwords in the repository, only in Cloudflare.
 
 ### Adding an event
 
@@ -34,10 +74,11 @@ Each event automatically gets:
 
 - its own page with date, location, price, speakers and a **Register** button (Luma, Eventbrite, Typeform…),
 - an **Add to calendar** file (`.ics`) when it has a date,
-- a card on the Events page and, when it's `featured: true`, the big spot on the homepage,
+- a card on the Events page (`featured: true` puts it first),
 - event info for Google (structured data) and a proper link preview on LinkedIn/Slack.
 
-Events move to **Past events** automatically after their date (see "Nightly rebuild" below).
+Events move to **Past events** automatically after their date (with the nightly rebuild). An event without a
+date stays "upcoming" until you add `past: true`.
 
 To add a cover image, upload it to `src/assets/events/` and point to it in the event:
 `image: '../../assets/events/my-image.jpg'`. Images are compressed and resized automatically.
@@ -50,7 +91,7 @@ The site runs on **Cloudflare Workers** (static assets) in the **Women in Experi
 GitHub Actions (`.github/workflows/deploy.yml`) builds and deploys it:
 
 - on every push to `main`,
-- every night at 03:17 UTC, so past events move to "Past events" on their own,
+- every night at 03:17 UTC, so past events and workshops move to "Past" on their own,
 - on demand: GitHub → **Actions → Deploy → Run workflow**.
 
 You can follow each deploy, or see why one failed, under the repository's **Actions** tab.
@@ -92,16 +133,19 @@ npm run preview   # serve the built site
 
 ```
 src/
-  config.ts            Site-wide links, numbers, team and menu
+  config.ts            Site-wide links, numbers, testimonials, team and menu
   content.config.ts    Event fields (schema)
   content/events/      One Markdown file per event
-  lib/                 Event date helpers + .ics calendar generation
+  data/workshops.ts    All workshops (validated by lib/workshop-schema.ts)
+  lib/                 Event and workshop helpers, .ics calendar generation
   layouts/Base.astro   <head>, SEO tags, header, footer
-  components/          Header, Footer, Logo, EventCard
-  pages/               Home, events, event detail, .ics endpoint, personal brand, 404
+  components/          Header, Footer, Logo, EventCard, WorkshopCard, WorkshopRegistration
+  pages/               Home, events, workshops, .ics endpoints, personal brand, 404
   styles/global.css    Brand tokens (colours from the logo), typography, buttons
 public/                Favicons, social image, _redirects, _headers, robots.txt
 ```
 
-Brand colours (from the WIE logo): blue `#234AE1` → violet `#7A3BB5` → magenta `#D72850` → orange `#FA7145`,
+Brand colours (from the WIE logo): blue `#234AE1`, violet `#7A3BB5`, magenta `#D72850`, orange `#FA7145`,
 on navy `#0B0E2E`. Font: Plus Jakarta Sans (self-hosted, no Google Fonts requests).
+
+Accessibility and writing rules for anyone (or any AI tool) changing the site are in `CLAUDE.md`.

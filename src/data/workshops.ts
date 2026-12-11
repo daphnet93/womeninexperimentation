@@ -1,0 +1,93 @@
+/**
+ * WORKSHOPS
+ * ---------
+ * Every workshop lives in this one list. To add next month's session, copy the
+ * whole block between { and }, (including the comma after it), paste it below the
+ * last one, and change the details. The page appears at /workshops/<slug>/.
+ *
+ * status:
+ *   'draft'  – page exists for previewing, but is hidden from lists and search engines, no form
+ *   'open'   – listed, registration form shown
+ *   'closed' – listed, form replaced by "registration is closed"
+ *   'past'   – listed under past workshops (sessions also count as past once their end time has passed)
+ *
+ * Images: put headshots in public/workshops/speakers/ and partner logos in public/workshops/partners/,
+ * then set headshot: '/workshops/speakers/name.jpg' or logo: '/workshops/partners/convert.svg'.
+ * Leave them out to show a placeholder.
+ *
+ * Text goes between quotes. If the text itself contains an apostrophe (don't, agent's),
+ * use double quotes around it: "Please don't...". Otherwise single quotes are fine.
+ *
+ * If something is filled in wrong, the build stops with a message saying which field,
+ * and the live site stays as it was.
+ */
+
+import type { WorkshopInput } from '../lib/workshop-schema';
+
+export const workshops: WorkshopInput[] = [
+  {
+    slug: 'scaling-tests-to-ai-agents',
+    status: 'open',
+    title: 'AI and Experimentation from a Data Science Perspective: From Scaling Tests to Working with Agents',
+    shortTitle: 'From Scaling Tests to Working with AI Agents',
+
+    // Local start time in the timezone below, as YYYY-MM-DDTHH:MM
+    start: '2027-01-26T16:00',
+    timezone: 'Europe/London',
+    durationMinutes: 60,
+
+    format: 'Remote. A talk, then a hands-on activity in small groups on FigJam, then Q&A.',
+    audience: 'Experimentation practitioners, data scientists, analysts and product managers.',
+
+    abstract:
+      "When I started, running an experiment meant finding someone who had run one and asking them how. I will describe how we moved experimentation from a small central data science team to the product and engineering teams who build the features. I will then show how AI agents change that same lifecycle, and which decisions stay with people. You will review an agent's work on a fictional experiment, then design the quality check that an agent has to pass.",
+
+    takeaways: [
+      'A view of how each stage of the experiment lifecycle changes when agents support it.',
+      'A clear sense of which calls stay with people, and why.',
+      'A method for turning a decision rule into a check an agent must pass.',
+      'A way to decide how much autonomy an automated step has earned.',
+    ],
+
+    runningOrder: [
+      { time: '0–5 min', item: 'Introduction and live poll' },
+      { time: '5–17 min', item: 'Scaling experimentation, and the shift to team-owned testing' },
+      { time: '17–29 min', item: 'The AI lens' },
+      {
+        time: '29–52 min',
+        item: "Hands-on activity in small groups: review an agent's first pass, add context, design the quality gate",
+      },
+      { time: '52–60 min', item: 'Q&A' },
+    ],
+
+    whatToBring: [
+      'A free ChatGPT or Claude account for the activity',
+      'Your camera and mic on for the group work, if you can',
+      "Please don't enter sensitive, customer or confidential data into any AI assistant during the session. All materials use a fictional scenario.",
+    ],
+
+    speaker: {
+      name: 'Elektra Neocleous',
+      role: 'Senior Data Scientist, Growth Data Science',
+      company: 'Atlassian',
+      bio: 'Elektra works on scaling experimentation, and on where AI agents fit into it. She helped move experimentation at Atlassian from a small central data science team to the product and engineering teams who build the features, including the self-serve platform, metric library and training that made that shift work.',
+      // headshot: '/workshops/speakers/elektra-neocleous.jpg',
+    },
+
+    partner: {
+      name: 'Convert',
+      url: 'https://www.convert.com',
+      // logo: '/workshops/partners/convert.svg',
+    },
+
+    // Shown next to the opt-in checkbox and saved word-for-word with each registration.
+    // Temporary until Convert confirms its wording.
+    consentText: 'Yes, send me resources and updates from Convert, our session partner. You can unsubscribe at any time.',
+
+    recordingNote: "This session is recorded. The replay goes to everyone who registers, so sign up even if you can't make it live.",
+
+    // Zoom: fill these in once the Zoom session exists ('meeting' or 'webinar', and its ID).
+    // zoomType: 'meeting',
+    // zoomId: '',
+  },
+];

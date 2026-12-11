@@ -2,23 +2,28 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import EventCard from '../components/EventCard.astro';
-import { links, stats, awards, team, testimonialEmbeds, site } from '../config';
-import { getEvents, eventDateLabel, formatLabel } from '../lib/events';
+import WorkshopCard from '../components/WorkshopCard.astro';
+import { links, stats, awards, team, founders, testimonials, site } from '../config';
+import { getEvents } from '../lib/events';
+import { getListedWorkshops } from '../lib/workshops';
 
 import foundersPhoto from '../assets/images/founders.jpg';
 import summitPhoto from '../assets/images/summit-2025.jpg';
 import slackChannels from '../assets/images/slack-channels.png';
 import newsletterShot from '../assets/images/newsletter.png';
 
-const { upcoming, featured } = await getEvents();
-const otherUpcoming = upcoming.filter((e) => e.id !== featured?.id).slice(0, 3);
+const { upcoming: upcomingEvents } = await getEvents();
+const { upcoming: upcomingWorkshops } = getListedWorkshops();
+const workshopsToShow = upcomingWorkshops.slice(0, 3);
+const eventsToShow = upcomingEvents.slice(0, Math.max(0, 3 - workshopsToShow.length));
 
+// The first benefit gets the large card.
 const benefits = [
-  { title: 'Social media support', text: 'Share your post and get the community behind it.' },
-  { title: 'Jobs & speaking opportunities', text: 'Roles, freelance gigs and speaking slots, shared in the community.' },
   { title: 'Brilliant people, worldwide', text: 'Experimenters, researchers, analysts and growth leads in one place.' },
-  { title: "Imposter syndrome? You're not alone", text: 'A dedicated channel for the voice that says you’re not ready.' },
-  { title: 'A safe space to learn', text: 'Ask the “stupid” question, show your test, and learn from others.' },
+  { title: 'Jobs & speaking opportunities', text: 'Roles, freelance gigs and speaking slots, shared in the community.' },
+  { title: 'Social media support', text: 'Share your post and get the community behind it.' },
+  { title: "Imposter syndrome? You're not alone", text: "A channel for the voice that says you're not ready." },
+  { title: 'A safe space to learn', text: 'Ask the "stupid" question, show your test and learn from others.' },
 ];
 
 const jsonLd = {
@@ -29,7 +34,7 @@ const jsonLd = {
   logo: `${site.url}/wie-logo.png`,
   description: site.description,
   award: awards,
-  founder: team.map((p) => ({ '@type': 'Person', name: p.name, sameAs: p.linkedin })),
+  founder: founders.map((p) => ({ '@type': 'Person', name: p.name, sameAs: p.linkedin })),
   sameAs: [links.newsletter],
 };
 ---
@@ -37,28 +42,23 @@ const jsonLd = {
 <Base jsonLd={jsonLd}>
   <!-- HERO ================================================================= -->
   <section class="hero dark">
-    <div class="glow glow-1" aria-hidden="true"></div>
-    <div class="glow glow-2" aria-hidden="true"></div>
     <div class="container hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow">Award-winning community · {stats.members} women</p>
-        <h1>The <span class="gradient-text">‘unfair’ advantage</span> of working together.</h1>
+        <h1>The 'unfair' advantage of working together.</h1>
         <p class="lede">
-          Women in Experimentation is a community led by and for women in experimentation, CRO, growth and
-          personalization. Because representation matters.
+          Women in Experimentation is an award-winning community of {stats.members} women in experimentation, CRO,
+          growth and personalization. Because representation matters.
         </p>
         <div class="btn-row">
           <a class="btn btn-primary" href={links.joinSlack} target="_blank" rel="noopener">
             Join our free Slack community <span class="arrow" aria-hidden="true">→</span>
           </a>
-          <a class="btn btn-ghost" href="#events">Upcoming events</a>
+          <a class="btn btn-ghost" href="/workshops/">Upcoming workshops</a>
         </div>
         <ul class="awards" aria-label="Awards">
           {
             awards.map((a) => (
-              <li>
-                <span aria-hidden="true">🏆</span> {a}
-              </li>
+              <li>{a}</li>
             ))
           }
         </ul>
@@ -85,16 +85,12 @@ const jsonLd = {
         </div>
         <dl class="exp-stats">
           <div>
-            <dt>Sample size</dt>
+            <dt>Members</dt>
             <dd>{stats.members}</dd>
           </div>
           <div>
-            <dt>Summit reach</dt>
+            <dt>Summit attendees</dt>
             <dd>{stats.summitParticipants}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>Winning</dd>
           </div>
         </dl>
       </div>
@@ -105,9 +101,10 @@ const jsonLd = {
   <section class="section speakers" id="speakers">
     <div class="container speakers-grid">
       <div class="reveal">
-        <p class="eyebrow">Our goal</p>
-        <p class="big-stat gradient-text" aria-hidden="true">{stats.speakerGoal}</p>
-        <h2>women on stages and podcasts. Then fair representation.</h2>
+        <h2>
+          <span class="big-stat">{stats.speakerGoal}</span>
+          women on stages and podcasts. Then fair representation.
+        </h2>
         <p class="lede">
           Women in Experimentation started because we felt too few women were up on stage, on lists and sharing their
           voices. So we built the list.
@@ -142,16 +139,14 @@ const jsonLd = {
   <section class="section community" id="community">
     <div class="container">
       <div class="section-head reveal">
-        <p class="eyebrow">The Slack community</p>
-        <h2>A women-only Slack where <span class="gradient-text">nobody tests alone.</span></h2>
-        <p class="lede">{stats.members} women have already joined. It’s free, it’s friendly, and it’s full of people who get it.</p>
+        <h2>A women-only Slack where nobody tests alone.</h2>
+        <p class="lede">{stats.members} women have already joined, and it's free.</p>
       </div>
 
       <div class="bento">
         {
           benefits.map((b, i) => (
-            <div class="benefit card reveal" style={`transition-delay:${i * 60}ms`}>
-              <span class="benefit-num">0{i + 1}</span>
+            <div class:list={['benefit card reveal', { 'benefit-lead': i === 0 }]} style={`transition-delay:${i * 60}ms`}>
               <h3>{b.title}</h3>
               <p class="muted">{b.text}</p>
             </div>
@@ -174,92 +169,64 @@ const jsonLd = {
 
   <!-- EVENTS ================================================================ -->
   <section class="section dark events" id="events">
-    <div class="glow glow-3" aria-hidden="true"></div>
     <div class="container">
       <div class="section-head reveal">
-        <p class="eyebrow">Events</p>
         <h2>Learn, meet and get on stage.</h2>
         <p class="lede">
-          We keep as much as possible free, so it’s accessible to all. Starting with our annual summit together with
-          Convert.
+          We keep as much as we can free, so everyone can take part. Our workshops are online, an hour long and
+          recorded for everyone who registers.
         </p>
       </div>
 
       {
-        featured && (
-          <article class="featured reveal">
-            {featured.data.image && (
-              <div class="featured-media">
-                <Image
-                  src={featured.data.image}
-                  alt={featured.data.imageAlt}
-                  widths={[700, 1100]}
-                  sizes="(max-width: 900px) 100vw, 600px"
-                />
-              </div>
-            )}
-            <div class="featured-body">
-              <div class="featured-meta">
-                <span class="chip">{featured.data.type}</span>
-                <span class="chip">{formatLabel[featured.data.format]}</span>
-                <span class="chip">{featured.data.price}</span>
-              </div>
-              <p class="featured-date">{eventDateLabel(featured)}</p>
-              <h3>{featured.data.title}</h3>
-              <p class="muted">{featured.data.summary}</p>
-              <div class="btn-row">
-                {featured.data.registrationUrl && (
-                  <a class="btn btn-primary" href={featured.data.registrationUrl} target="_blank" rel="noopener">
-                    {featured.data.registrationLabel} <span class="arrow" aria-hidden="true">→</span>
-                  </a>
-                )}
-                <a class="btn btn-ghost" href={`/events/${featured.id}/`}>
-                  Event details
-                </a>
-              </div>
-            </div>
-          </article>
-        )
-      }
-
-      {
-        otherUpcoming.length > 0 && (
-          <div class="event-grid">
-            {otherUpcoming.map((event) => (
-              <EventCard event={event} />
+        workshopsToShow.length + eventsToShow.length > 0 ? (
+          <ul class="event-grid" role="list">
+            {workshopsToShow.map((w) => (
+              <li>
+                <WorkshopCard workshop={w} />
+              </li>
             ))}
-          </div>
+            {eventsToShow.map((event) => (
+              <li>
+                <EventCard event={event} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="lede">The next workshop is being planned. Join the Slack to hear about it first.</p>
         )
       }
 
       <p class="all-events reveal">
-        <a href="/events/">See all events, including past ones <span aria-hidden="true">→</span></a>
+        <a href="/workshops/">All workshops <span aria-hidden="true">→</span></a>
+        <a href="/events/">Past summits and events <span aria-hidden="true">→</span></a>
       </p>
     </div>
   </section>
 
   <!-- TESTIMONIALS ========================================================= -->
-  <section class="section testimonials" id="testimonials">
+  <section class="section testimonials" id="testimonials" aria-labelledby="testimonials-title">
     <div class="container">
       <div class="section-head center reveal">
-        <p class="eyebrow">Members</p>
-        <h2>What our members say about us…</h2>
+        <h2 id="testimonials-title">What our members say</h2>
       </div>
-      <div class="testimonial-grid">
+      <ul class="testimonial-grid" role="list">
         {
-          testimonialEmbeds.map((src, i) => (
-            <iframe
-              id={`testimonial-${i}`}
-              class="testimonial-frame"
-              src={src}
-              title={`Member testimonials ${i + 1}`}
-              loading="lazy"
-              scrolling="no"
-              width="100%"
-            />
+          testimonials.map((t) => (
+            <li class="reveal">
+              <figure class="testimonial">
+                <blockquote>
+                  <p>{t.quote}</p>
+                </blockquote>
+                <figcaption>
+                  <strong>{t.name}</strong>
+                  <span>{t.role}</span>
+                </figcaption>
+              </figure>
+            </li>
           ))
         }
-      </div>
+      </ul>
     </div>
   </section>
 
@@ -268,11 +235,10 @@ const jsonLd = {
     <div class="container">
       <div class="newsletter-card reveal">
         <div class="newsletter-copy">
-          <p class="eyebrow">Newsletter · open to all</p>
           <h2>The WiE Vault, in your inbox every month.</h2>
           <p class="muted">
-            Our newsletter is open to everyone and shares the finest content from our channels: conference insights,
-            tools, and the questions the community is asking.
+            Our newsletter is open to everyone. It shares the best of our Slack channels: conference insights, tools and
+            the questions the community is asking.
           </p>
           <iframe
             class="substack"
@@ -281,12 +247,14 @@ const jsonLd = {
             height="320"
             loading="lazy"
             scrolling="no"></iframe>
-          <a href={links.newsletter} target="_blank" rel="noopener" class="text-link">Read past issues →</a>
+          <a href={links.newsletter} target="_blank" rel="noopener" class="text-link">
+            Read past issues <span aria-hidden="true">→</span>
+          </a>
         </div>
         <div class="newsletter-visual">
           <Image
             src={newsletterShot}
-            alt="Two past newsletter issues: April’s WiE Vault and March’s Vault"
+            alt="Two past newsletter issues: April's WiE Vault and March's Vault"
             widths={[400, 693]}
             sizes="(max-width: 900px) 100vw, 480px"
           />
@@ -301,20 +269,21 @@ const jsonLd = {
       <div class="about-photo reveal">
         <Image
           src={foundersPhoto}
-          alt="Lucia, Daphne and Marcella, the three organisers, smiling in matching Women in Experimentation sweatshirts"
+          alt="Lucia, Daphne and Marcella smiling in matching Women in Experimentation sweatshirts"
           widths={[600, 1000]}
           sizes="(max-width: 900px) 100vw, 540px"
         />
       </div>
       <div class="reveal">
-        <p class="eyebrow">Who are we?</p>
-        <h2>What started as a list became a community.</h2>
+        <h2>Who are we?</h2>
         <p class="lede">
-          Women in Experimentation started because we felt too few women were up on stage, on lists and sharing their
-          voices. What started as a list of female speakers has turned into a thriving community where we support each
-          other.
+          Women in Experimentation started because too few women were up on stage, on lists and sharing their voices.
+          What started as a list of female speakers has turned into a community where we support each other.
         </p>
-        <p>It’s a completely non-profit community run by:</p>
+        <p>
+          Daphne Tideman and Lucia van den Brink started it. Today it's a non-profit community run by Daphne and
+          Marcella Sullivan:
+        </p>
         <ul class="team">
           {
             team.map((p) => (
@@ -342,13 +311,11 @@ const jsonLd = {
     <div class="container">
       <div class="sponsor-card dark reveal">
         <div>
-          <p class="eyebrow">Sponsorship</p>
           <h2>Nothing happens without support.</h2>
         </div>
         <div>
           <p class="lede">
-            We try to keep as much as we can free, to make it accessible to all. That’s only possible through
-            sponsorship. In return, you get exposure to our community of {stats.members} women in experimentation and
+            We keep as much as we can free, so everyone can take part. That's only possible through sponsorship. In return, you get exposure to our community of {stats.members} women in experimentation and
             our newsletter with {stats.newsletterSubscribers} sign-ups.
           </p>
           <a class="btn btn-light" href={links.sponsor} target="_blank" rel="noopener">
@@ -360,62 +327,12 @@ const jsonLd = {
   </section>
 </Base>
 
-<script is:inline src="https://testimonial.to/js/iframeResizer.min.js"></script>
-<script is:inline>
-  window.addEventListener('load', function () {
-    if (window.iFrameResize) {
-      iFrameResize({ log: false, checkOrigin: false }, '.testimonial-frame');
-    }
-  });
-</script>
-
 <style>
   /* Hero ------------------------------------------------------------------- */
   .hero {
     position: relative;
     overflow: hidden;
     padding-block: clamp(4rem, 9vw, 7.5rem) clamp(5rem, 10vw, 8.5rem);
-  }
-
-  .glow {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.55;
-    pointer-events: none;
-  }
-
-  .glow-1 {
-    width: 520px;
-    height: 520px;
-    top: -180px;
-    right: -120px;
-    background: var(--magenta);
-    animation: drift 16s ease-in-out infinite alternate;
-  }
-
-  .glow-2 {
-    width: 460px;
-    height: 460px;
-    bottom: -220px;
-    left: -140px;
-    background: var(--blue);
-    animation: drift 20s ease-in-out infinite alternate-reverse;
-  }
-
-  .glow-3 {
-    width: 600px;
-    height: 600px;
-    top: -260px;
-    left: 40%;
-    background: var(--violet);
-    opacity: 0.35;
-  }
-
-  @keyframes drift {
-    to {
-      transform: translate(-60px, 40px) scale(1.1);
-    }
   }
 
   .hero-grid {
@@ -441,9 +358,24 @@ const jsonLd = {
     margin: 2.5rem 0 0;
     padding: 0;
     list-style: none;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .awards li {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .awards li::before {
+    content: '';
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--orange);
   }
 
   /* Experiment card */
@@ -482,7 +414,6 @@ const jsonLd = {
   }
 
   .exp-id {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.8rem;
     color: rgba(255, 255, 255, 0.6);
   }
@@ -569,7 +500,7 @@ const jsonLd = {
 
   .exp-stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 1rem;
     margin: 0;
   }
@@ -597,7 +528,9 @@ const jsonLd = {
   }
 
   .big-stat {
-    margin: 0;
+    display: block;
+    color: var(--blue);
+    margin: 0 0 0.5rem;
     font-size: clamp(6rem, 16vw, 12rem);
     font-weight: 800;
     line-height: 0.9;
@@ -637,22 +570,34 @@ const jsonLd = {
     margin-bottom: 0.5rem;
   }
 
+  .benefit-lead {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 15rem;
+    background: var(--violet);
+    color: var(--white);
+  }
+
+  .benefit-lead h3 {
+    font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+    max-width: 16ch;
+  }
+
+  .benefit-lead p.muted {
+    max-width: 34rem;
+    font-size: 1.15rem;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
   .benefit p {
     margin: 0;
   }
 
-  .benefit-num {
-    display: inline-block;
-    margin-bottom: 2.5rem;
-    font-size: 0.9rem;
-    font-weight: 800;
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
   .slack-card {
+    grid-column: 3;
+    grid-row: 1 / span 3;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -683,56 +628,28 @@ const jsonLd = {
     position: relative;
   }
 
-  .featured {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .featured-media img {
-    width: 100%;
-    height: 100%;
-    min-height: 320px;
-    object-fit: cover;
-  }
-
-  .featured-body {
-    padding: clamp(1.75rem, 4vw, 3rem);
-  }
-
-  .featured-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .featured-date {
-    margin-bottom: 0.5rem;
-    font-weight: 700;
-    color: var(--orange);
-  }
-
-  .featured h3 {
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
-  }
-
-  .featured .muted {
-    margin-bottom: 2rem;
-  }
-
   .event-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: 1.5rem;
-    margin-top: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
     color: var(--ink);
   }
 
+  .event-grid > li {
+    display: flex;
+  }
+
+  .event-grid > li > :global(*) {
+    flex: 1;
+  }
+
   .all-events {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
     margin: 2.5rem 0 0;
     font-weight: 700;
   }
@@ -746,15 +663,60 @@ const jsonLd = {
   }
 
   /* Testimonials ----------------------------------------------------------- */
-  .testimonial-grid {
-    display: grid;
-    gap: 1.5rem;
+  .testimonials {
+    background: var(--paper-2);
   }
 
-  .testimonial-frame {
-    width: 100%;
-    min-height: 360px;
-    border: 0;
+  .testimonial-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .testimonial {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.75rem;
+    height: 100%;
+    margin: 0;
+    padding: clamp(1.5rem, 4vw, 2.25rem);
+    border-radius: var(--radius);
+    border-top: 4px solid var(--violet);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .testimonial blockquote {
+    margin: 0;
+  }
+
+  .testimonial blockquote p {
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+
+  .testimonial figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .testimonial figcaption strong {
+    font-size: 1rem;
+    color: var(--ink);
+  }
+
+  .testimonial figcaption span {
+    font-size: 0.95rem;
+    color: var(--ink-soft);
   }
 
   /* Newsletter ------------------------------------------------------------- */
@@ -855,7 +817,7 @@ const jsonLd = {
     align-items: center;
     gap: 0.6rem;
     padding: 0.6rem 1rem;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     background: var(--white);
     font-weight: 700;
     text-decoration: none;
@@ -881,10 +843,7 @@ const jsonLd = {
     padding: clamp(2rem, 6vw, 4.5rem);
     overflow: hidden;
     border-radius: calc(var(--radius) + 8px);
-    background:
-      radial-gradient(circle at 0% 0%, rgba(35, 74, 225, 0.55), transparent 50%),
-      radial-gradient(circle at 100% 100%, rgba(250, 113, 69, 0.45), transparent 55%),
-      var(--navy);
+    background: var(--navy);
   }
 
   .sponsor-card h2 {
@@ -899,7 +858,6 @@ const jsonLd = {
   @media (max-width: 960px) {
     .hero-grid,
     .speakers-grid,
-    .featured,
     .newsletter-card,
     .about-grid,
     .sponsor-card {
@@ -913,6 +871,11 @@ const jsonLd = {
     .bento {
       grid-template-columns: 1fr 1fr;
     }
+
+    .slack-card {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
   }
 
   @media (max-width: 620px) {
@@ -920,8 +883,9 @@ const jsonLd = {
       grid-template-columns: 1fr;
     }
 
-    .benefit-num {
-      margin-bottom: 1rem;
+    .benefit-lead {
+      grid-column: auto;
+      min-height: 0;
     }
 
     .exp-stats dd {

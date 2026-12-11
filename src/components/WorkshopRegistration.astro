@@ -1,0 +1,471 @@
+---
+/**
+ * Registration card for a workshop: the form, and the thank-you state that replaces it.
+ *
+ * The form sends JSON to POST /api/register:
+ *   { slug, firstName, lastName, company, email, partnerOptIn, website }
+ * `website` is a hidden honeypot field; real people leave it empty.
+ * Expected reply: 200 { ok: true } on success,
+ * or 4xx/5xx { ok: false, error: "Message to show", fields?: { email: "..." } }.
+ */
+import { type Workshop, canRegister, isPast, ukDateLabel, ukTimeLabel, googleCalendarUrl } from '../lib/workshops';
+import { links } from '../config';
+
+interface Props {
+  workshop: Workshop;
+}
+const { workshop: w } = Astro.props;
+const open = canRegister(w);
+const past = isPast(w);
+const id = (name: string) => `${w.slug}-${name}`;
+---
+
+<div class="reg card" id="register">
+  {
+    w.status === 'draft' ? (
+      <div class="reg-state">
+        <h2>Draft: registration isn't open yet</h2>
+        <p class="muted">This page is a draft. It isn't listed on the site or shown in search engines, and it has no form.</p>
+      </div>
+    ) : past ? (
+      <div class="reg-state">
+        <h2>This workshop has taken place</h2>
+        <p class="muted">The replay went to everyone who registered. The next workshops are on the workshops page.</p>
+        <a class="btn btn-primary" href="/workshops/">
+          Upcoming workshops <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    ) : !open ? (
+      <div class="reg-state">
+        <h2>Registration has closed</h2>
+        <p class="muted">Join the Slack community to hear about the next workshop first.</p>
+        <a class="btn btn-primary" href={links.joinSlack} target="_blank" rel="noopener">
+          Join the community <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    ) : (
+      <>
+        <div class="reg-form-wrap" data-reg-form-wrap>
+          <h2>Register for this workshop</h2>
+          <p class="reg-when">
+            {ukDateLabel(w)}
+            <br />
+            {ukTimeLabel(w)} (UK time)
+          </p>
+
+          <form class="reg-form" data-reg-form data-slug={w.slug} novalidate>
+            <p class="small muted required-note">All fields are required unless marked optional.</p>
+            <div class="row-2">
+              <div class="field">
+                <label for={id('first')}>First name</label>
+                <input id={id('first')} name="firstName" type="text" autocomplete="given-name" required maxlength="100" />
+                <p class="field-error" data-error-for="firstName" />
+              </div>
+              <div class="field">
+                <label for={id('last')}>Last name</label>
+                <input id={id('last')} name="lastName" type="text" autocomplete="family-name" required maxlength="100" />
+                <p class="field-error" data-error-for="lastName" />
+              </div>
+            </div>
+            <div class="field">
+              <label for={id('company')}>Company name</label>
+              <input id={id('company')} name="company" type="text" autocomplete="organization" required maxlength="200" />
+              <p class="field-error" data-error-for="company" />
+            </div>
+            <div class="field">
+              <label for={id('email')}>Company email</label>
+              <input id={id('email')} name="email" type="email" autocomplete="email" required maxlength="254" />
+              <p class="field-error" data-error-for="email" />
+            </div>
+
+            <!-- Honeypot: hidden from people, bots tend to fill it in. -->
+            <div class="hp" aria-hidden="true">
+              <label for={id('website')}>Leave this field empty</label>
+              <input id={id('website')} name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <label class="consent" for={id('optin')}>
+              <input id={id('optin')} name="partnerOptIn" type="checkbox" />
+              <span>{w.consentText} <span class="optional">(optional)</span></span>
+            </label>
+
+            <p class="form-error" role="alert" data-form-error hidden />
+
+            <button class="btn btn-primary submit" type="submit" data-submit>
+              <span data-submit-label>Register</span>
+              <span class="spinner" aria-hidden="true" />
+            </button>
+            <p class="small muted">We use these details to register you for this session.</p>
+          </form>
+        </div>
+
+        <div class="reg-success" data-reg-success hidden tabindex="-1">
+          <span class="success-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28">
+              <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+          <h2>
+            You're registered<span data-success-name />
+          </h2>
+          <p>
+            Your personal join link will arrive by email from Zoom before the session. If you can't find it, check your spam
+            folder.
+          </p>
+          <div class="cal">
+            <h3 class="cal-label">Add it to your calendar</h3>
+            <div class="cal-buttons">
+              <a class="btn btn-ghost" href={`/workshops/${w.slug}.ics`} download>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+                </svg>
+                Calendar file (.ics)
+              </a>
+              <a class="btn btn-ghost" href={googleCalendarUrl(w)} target="_blank" rel="noopener">
+                Google Calendar <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </div>
+          </div>
+          <p class="recording">
+            Can't make it live? The session is recorded and the replay goes to everyone who registers.
+          </p>
+        </div>
+      </>
+    )
+  }
+</div>
+
+<script>
+  const MESSAGES: Record<string, string> = {
+    firstName: 'Please add your first name.',
+    lastName: 'Please add your last name.',
+    company: 'Please add your company name.',
+    email: 'Please add your company email.',
+    emailInvalid: 'Please enter an email address like name@company.com.',
+  };
+
+  document.querySelectorAll<HTMLFormElement>('[data-reg-form]').forEach((form) => {
+    const card = form.closest('.reg')!;
+    const wrap = card.querySelector<HTMLElement>('[data-reg-form-wrap]')!;
+    const success = card.querySelector<HTMLElement>('[data-reg-success]')!;
+    const formError = form.querySelector<HTMLElement>('[data-form-error]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+
+    const setFieldError = (name: string, message: string) => {
+      const input = form.elements.namedItem(name) as HTMLInputElement | null;
+      const slot = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
+      if (!input || !slot) return;
+      slot.textContent = message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+      if (message) input.setAttribute('aria-describedby', slot.id || (slot.id = `${input.id}-error`));
+      else input.removeAttribute('aria-describedby');
+    };
+
+    const validate = () => {
+      let firstInvalid: HTMLInputElement | null = null;
+      for (const name of ['firstName', 'lastName', 'company', 'email']) {
+        const input = form.elements.namedItem(name) as HTMLInputElement;
+        input.value = input.value.trim();
+        let message = '';
+        if (!input.value) message = MESSAGES[name];
+        else if (name === 'email' && !input.checkValidity()) message = MESSAGES.emailInvalid;
+        setFieldError(name, message);
+        if (message && !firstInvalid) firstInvalid = input;
+      }
+      firstInvalid?.focus();
+      return !firstInvalid;
+    };
+
+    // Clear a field's error as soon as it's fixed.
+    form.addEventListener('input', (e) => {
+      const input = e.target as HTMLInputElement;
+      if (input.hasAttribute('aria-invalid') && input.value.trim()) setFieldError(input.name, '');
+    });
+
+    const setLoading = (loading: boolean) => {
+      submit.disabled = loading;
+      submit.classList.toggle('is-loading', loading);
+      submitLabel.textContent = loading ? 'Registering…' : 'Register';
+    };
+
+    const showError = (message: string) => {
+      formError.textContent = message;
+      formError.hidden = !message;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showError('');
+      if (!validate()) return;
+
+      const data = new FormData(form);
+      const payload = {
+        slug: form.dataset.slug,
+        firstName: String(data.get('firstName') ?? ''),
+        lastName: String(data.get('lastName') ?? ''),
+        company: String(data.get('company') ?? ''),
+        email: String(data.get('email') ?? ''),
+        partnerOptIn: data.get('partnerOptIn') === 'on',
+        website: String(data.get('website') ?? ''),
+      };
+
+      setLoading(true);
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.ok) {
+          if (body.fields) for (const [name, msg] of Object.entries(body.fields)) setFieldError(name, String(msg));
+          showError(body.error || "Something went wrong on our side and you're not registered yet. Please try again in a minute.");
+          setLoading(false);
+          return;
+        }
+        const name = success.querySelector<HTMLElement>('[data-success-name]');
+        if (name) name.textContent = `, ${payload.firstName}`;
+        wrap.hidden = true;
+        success.hidden = false;
+        success.focus();
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        success.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+      } catch {
+        showError("We couldn't reach the server. Check your connection and try again.");
+        setLoading(false);
+      }
+    });
+  });
+</script>
+
+<style>
+  .reg {
+    padding: clamp(1.5rem, 3vw, 2rem);
+  }
+
+  .reg h2 {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .reg-when {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .reg-state .btn {
+    margin-top: 0.5rem;
+  }
+
+  .reg-form {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .field label {
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 0.8rem 0.95rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--paper);
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      background-color 0.2s;
+  }
+
+  .field input:hover {
+    border-color: rgba(20, 22, 46, 0.3);
+  }
+
+  .field input:focus {
+    outline: none;
+    border-color: var(--blue);
+    background: var(--white);
+    /* Solid 3.5px blue ring: clearly visible, 6:1 against white. */
+    box-shadow: 0 0 0 2px var(--blue);
+  }
+
+  .field input[aria-invalid] {
+    border-color: var(--magenta-text);
+  }
+
+  .field-error {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--magenta-text);
+  }
+
+  .field-error:empty {
+    display: none;
+  }
+
+  .hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .consent {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.7rem;
+    align-items: start;
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--paper-2);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .consent input {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--magenta-text);
+    cursor: pointer;
+  }
+
+  .form-error {
+    margin: 0;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-sm);
+    background: rgba(215, 40, 80, 0.08);
+    color: #a8173a;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .submit {
+    width: 100%;
+    margin-top: 0.25rem;
+  }
+
+  .submit:disabled {
+    cursor: progress;
+    opacity: 0.85;
+    transform: none;
+  }
+
+  .spinner {
+    display: none;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: var(--white);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  .submit.is-loading .spinner {
+    display: inline-block;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .small {
+    margin: 0;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  /* Thank-you state */
+  .reg-success:focus {
+    outline: none;
+  }
+
+  .success-icon {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-bottom: 1.25rem;
+    border-radius: 50%;
+    background: var(--gradient);
+    color: var(--white);
+  }
+
+  .reg-success h2 {
+    font-size: 1.7rem;
+  }
+
+  .cal {
+    margin: 1.5rem 0;
+    padding: 1.25rem 0;
+    border-block: 1px solid var(--line);
+  }
+
+  .cal-label {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .required-note {
+    margin: 0;
+    text-align: left;
+  }
+
+  .optional {
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .cal-buttons {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .cal-buttons .btn {
+    padding: 0.8rem 1.2rem;
+    font-size: 0.95rem;
+  }
+
+  .recording {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--paper-2);
+    font-size: 0.92rem;
+  }
+
+  @media (max-width: 420px) {
+    .row-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

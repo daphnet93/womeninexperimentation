@@ -12,10 +12,12 @@ interface Props {
   image?: string;
   /** Extra structured data (JSON-LD) for search engines. */
   jsonLd?: Record<string, unknown>;
+  /** Keep this page out of search engines (used for draft workshops). */
+  noindex?: boolean;
 }
 
-const { title, description = site.description, image = '/og-image.png', jsonLd } = Astro.props;
-const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: the ‘unfair’ advantage of working together`;
+const { title, description = site.description, image = '/og-image.png', jsonLd, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: the 'unfair' advantage of working together`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 ---
@@ -29,6 +31,7 @@ const ogImage = new URL(image, Astro.site);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#0b0e2e" />

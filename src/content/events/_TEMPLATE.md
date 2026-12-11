@@ -45,7 +45,8 @@ speakers:
     title: 'Role, Company'
     url: 'https://www.linkedin.com/in/speaker'
 
-featured: false   # true = big spot on the homepage (use for one event at a time)
+featured: false   # true = listed first among upcoming events
+past: false       # set to true once an event WITHOUT a date has happened
 draft: false      # true = hidden from the site
 ---
 

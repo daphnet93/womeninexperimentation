@@ -53,7 +53,7 @@ const jsonLd = data.start
 <Base title={data.title} description={data.summary} image={ogImage} jsonLd={jsonLd}>
   <section class="event-hero dark">
     <div class="container">
-      <a class="back" href="/events/">← All events</a>
+      <a class="back" href="/events/"><span aria-hidden="true">←</span> All events</a>
       <div class="hero-meta">
         <span class="chip">{data.type}</span>
         <span class="chip">{formatLabel[data.format]}</span>
@@ -82,7 +82,7 @@ const jsonLd = data.start
         {
           !upcoming && (
             <p class="notice">
-              This event has already taken place. <a href="/events/">See upcoming events →</a>
+              This event has already taken place. <a href="/workshops/">See upcoming workshops <span aria-hidden="true">→</span></a>
             </p>
           )
         }
@@ -183,10 +183,7 @@ const jsonLd = data.start
 <style>
   .event-hero {
     padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 6rem);
-    background:
-      radial-gradient(circle at 90% 0%, rgba(215, 40, 80, 0.45), transparent 40%),
-      radial-gradient(circle at 0% 120%, rgba(35, 74, 225, 0.55), transparent 45%),
-      var(--navy);
+    background: var(--navy);
   }
 
   .event-hero h1 {
@@ -263,10 +260,8 @@ const jsonLd = data.start
   }
 
   .details dt {
-    font-size: 0.72rem;
+    font-size: 0.9rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     color: var(--ink-soft);
   }
 
