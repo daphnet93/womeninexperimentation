@@ -1,8 +1,7 @@
 ---
-import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import EventCard from '../components/EventCard.astro';
-import WorkshopCard from '../components/WorkshopCard.astro';
+import NextWorkshop from '../components/NextWorkshop.astro';
 import SpeakersSection from '../components/sections/SpeakersSection.astro';
 import NewsletterSection from '../components/sections/NewsletterSection.astro';
 import AboutSection from '../components/sections/AboutSection.astro';
@@ -11,21 +10,49 @@ import { links, stats, awards, founders, testimonials, site } from '../config';
 import { getEvents } from '../lib/events';
 import { getListedWorkshops } from '../lib/workshops';
 
-import slackChannels from '../assets/images/slack-channels.png';
-
 const { upcoming: upcomingEvents } = await getEvents();
 const { upcoming: upcomingWorkshops } = getListedWorkshops();
-const workshopsToShow = upcomingWorkshops.slice(0, 3);
-const eventsToShow = upcomingEvents.slice(0, Math.max(0, 3 - workshopsToShow.length));
+const nextWorkshop = upcomingWorkshops[0];
+const eventsToShow = upcomingEvents.slice(0, 3);
 
-// The first benefit gets the large card.
+/** What you get in the Slack, each with the channel where it happens. */
 const benefits = [
-  { title: 'Brilliant people, worldwide', text: 'Experimenters, researchers, analysts and growth leads in one place.' },
-  { title: 'Jobs & speaking opportunities', text: 'Roles, freelance gigs and speaking slots, shared in the community.' },
-  { title: 'Social media support', text: 'Share your post and get the community behind it.' },
-  { title: "Imposter syndrome? You're not alone", text: "A channel for the voice that says you're not ready." },
-  { title: 'A safe space to learn', text: 'Ask the "stupid" question, show your test and learn from others.' },
+  { title: 'Ask anything', channel: 'ask-anything', text: 'Ask the "stupid" question, show your test and learn from people who have been there.' },
+  { title: 'Jobs and freelance work', channel: 'jobs-or-freelance-opportunities', text: 'Roles and freelance gigs, shared in the community.' },
+  { title: 'Speaking and writing', channel: 'speaking-publication-opportunities', text: 'Calls for speakers, podcast guests and writers.' },
+  { title: 'Social media support', channel: 'social-media-elevation-army', text: 'Share your post and get the community behind it.' },
 ];
+
+/** The channels as they appear in our Slack today. */
+const channels = [
+  'ask-anything',
+  'events',
+  'general',
+  'jobs-or-freelance-opportunities',
+  'news',
+  'social-media-elevation-army',
+  'speaking-publication-opportunities',
+  'welcome-introduce-yourself',
+  'wie-webinars',
+];
+
+/** Splits a quote into plain and bold parts, using the phrases in `highlight`. */
+function quoteParts(quote: string, highlight: string[] = []) {
+  const parts: { text: string; bold: boolean }[] = [];
+  let rest = quote;
+  while (rest) {
+    const hits = highlight.map((h) => ({ h, i: rest.indexOf(h) })).filter((x) => x.i >= 0);
+    if (!hits.length) {
+      parts.push({ text: rest, bold: false });
+      break;
+    }
+    const first = hits.reduce((a, b) => (b.i < a.i ? b : a));
+    if (first.i > 0) parts.push({ text: rest.slice(0, first.i), bold: false });
+    parts.push({ text: first.h, bold: true });
+    rest = rest.slice(first.i + first.h.length);
+  }
+  return parts;
+}
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -47,22 +74,37 @@ const jsonLd = {
       <div class="hero-copy">
         <h1>The 'unfair' advantage of working together.</h1>
         <p class="lede">
-          Women in Experimentation is an award-winning community of {stats.members} women in experimentation, CRO,
-          growth and personalization. Because representation matters.
+          Women in Experimentation is an award-winning community of {stats.members} women and non-binary people in
+          experimentation, CRO, growth and personalization. Because representation matters.
         </p>
         <div class="btn-row">
           <a class="btn btn-primary" href={links.joinSlack} target="_blank" rel="noopener">
             Join our free Slack community <span class="arrow" aria-hidden="true">→</span>
           </a>
-          <a class="btn btn-ghost" href="/events/">Upcoming events</a>
+          <a class="btn btn-ghost" href="/workshops/">Free workshops</a>
         </div>
-        <ul class="awards" aria-label="Awards">
-          {
-            awards.map((a) => (
-              <li>{a}</li>
-            ))
-          }
-        </ul>
+        <div class="awards">
+          <p class="awards-title">Award winner</p>
+          <ul role="list">
+            {
+              awards.map((a) => (
+                <li>
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4"
+                    />
+                  </svg>
+                  {a}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
       </div>
 
       <div class="exp-card" aria-label="Our mission, framed as an experiment">
@@ -101,64 +143,84 @@ const jsonLd = {
   <SpeakersSection />
 
   <!-- COMMUNITY ============================================================ -->
-  <section class="section community" id="community">
-    <div class="container">
-      <div class="section-head reveal">
-        <h2>A women-only Slack where nobody tests alone.</h2>
-        <p class="lede">{stats.members} women have already joined, and it's free.</p>
+  <section class="section community" id="community" aria-labelledby="community-title">
+    <div class="container community-grid">
+      <div class="community-copy">
+        <h2 id="community-title" class="reveal">A Slack community where nobody tests alone.</h2>
+        <p class="lede reveal">
+          For women and non-binary people in experimentation, CRO and growth, wherever you are in the world. {stats.members}
+          {' '}members so far, and it's free to join.
+        </p>
+
+        <ul class="benefits" role="list">
+          {
+            benefits.map((b) => (
+              <li class="reveal">
+                <h3>{b.title}</h3>
+                <p>{b.text}</p>
+                <p class="benefit-channel">
+                  <span aria-hidden="true">#</span>
+                  <span class="sr-only">Channel: </span>
+                  {b.channel}
+                </p>
+              </li>
+            ))
+          }
+        </ul>
+
+        <a class="btn btn-primary reveal" href={links.joinSlack} target="_blank" rel="noopener">
+          Join us on Slack <span class="arrow" aria-hidden="true">→</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
       </div>
 
-      <div class="bento">
-        {
-          benefits.map((b, i) => (
-            <div class:list={['benefit card reveal', { 'benefit-lead': i === 0 }]} style={`transition-delay:${i * 60}ms`}>
-              <h3>{b.title}</h3>
-              <p class="muted">{b.text}</p>
-            </div>
-          ))
-        }
-        <div class="slack-card reveal">
-          <Image
-            src={slackChannels}
-            alt="A list of channels in the WiE Slack, including events, imposter-syndrome, jobs-or-freelance-opportunities, motherhood, seo-lovers and show-your-test"
-            widths={[400, 734]}
-            sizes="(max-width: 900px) 100vw, 380px"
-          />
-          <a class="btn btn-primary" href={links.joinSlack} target="_blank" rel="noopener">
-            Join us on Slack <span class="arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
+      <div class="slack-mock reveal">
+        <p class="slack-workspace" id="slack-channels-title">Women in Experimentation</p>
+        <p class="slack-label">Channels</p>
+        <ul role="list" aria-labelledby="slack-channels-title">
+          {
+            channels.map((c) => (
+              <li>
+                <span class="hash" aria-hidden="true">#</span>
+                {c}
+              </li>
+            ))
+          }
+        </ul>
       </div>
     </div>
   </section>
 
-  <!-- EVENTS ================================================================ -->
-  <section class="section dark events" id="events">
+  <!-- WORKSHOPS =============================================================== -->
+  <section class="section dark events" id="events" aria-labelledby="events-title">
     <div class="container">
       <div class="section-head reveal">
-        <h2>Learn, meet and get on stage.</h2>
+        <h2 id="events-title">Free workshops, to help each other grow.</h2>
         <p class="lede">
-          We keep as much as we can free, so everyone can take part. Our workshops are online, an hour long and
-          recorded for everyone who registers.
+          We host free online workshops so women and non-binary people in experimentation can learn from people who do
+          the work. Everyone is welcome.
         </p>
       </div>
 
       {
-        workshopsToShow.length + eventsToShow.length > 0 ? (
+        nextWorkshop ? (
+          <div class="reveal">
+            <NextWorkshop workshop={nextWorkshop} level={3} />
+          </div>
+        ) : (
+          <p class="lede">The next workshop is being planned. Join the Slack to hear about it first.</p>
+        )
+      }
+
+      {
+        eventsToShow.length > 0 && (
           <ul class="event-grid" role="list">
-            {workshopsToShow.map((w) => (
-              <li>
-                <WorkshopCard workshop={w} />
-              </li>
-            ))}
             {eventsToShow.map((event) => (
               <li>
                 <EventCard event={event} />
               </li>
             ))}
           </ul>
-        ) : (
-          <p class="lede">The next workshop is being planned. Join the Slack to hear about it first.</p>
         )
       }
 
@@ -181,7 +243,9 @@ const jsonLd = {
             <li class="reveal">
               <figure class="testimonial">
                 <blockquote>
-                  <p>{t.quote}</p>
+                  <p>
+                    {quoteParts(t.quote, t.highlight).map((part) => (part.bold ? <strong>{part.text}</strong> : part.text))}
+                  </p>
                 </blockquote>
                 <figcaption>
                   <strong>{t.name}</strong>
@@ -225,30 +289,39 @@ const jsonLd = {
   }
 
   .awards {
+    margin-top: 2.5rem;
+  }
+
+  .awards-title {
+    margin-bottom: 0.75rem;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .awards ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem 1.5rem;
-    margin: 2.5rem 0 0;
+    gap: 0.75rem;
+    margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.85);
   }
 
   .awards li {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
+    padding: 0.6rem 0.95rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 0.95rem;
+    font-weight: 700;
   }
 
-  .awards li::before {
-    content: '';
+  .awards svg {
     flex: none;
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    background: var(--orange);
+    color: var(--orange);
   }
 
   /* Experiment card */
@@ -397,66 +470,92 @@ const jsonLd = {
     background: var(--paper-2);
   }
 
-  .bento {
+  .community-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: start;
   }
 
-  .benefit {
-    padding: 1.75rem;
+  .community-copy .lede {
+    margin-bottom: 2.25rem;
   }
 
-  .benefit h3 {
-    margin-bottom: 0.5rem;
+  .benefits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2rem;
+    margin: 0 0 2.25rem;
+    padding: 0;
+    list-style: none;
   }
 
-  .benefit-lead {
-    grid-column: span 2;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 15rem;
-    background: var(--violet);
-    color: var(--white);
+  .benefits li {
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line-strong);
   }
 
-  .benefit-lead h3 {
-    font-size: clamp(1.7rem, 3.2vw, 2.5rem);
-    max-width: 16ch;
+  .benefits h3 {
+    margin-bottom: 0.35rem;
+    font-size: 1.2rem;
   }
 
-  .benefit-lead p.muted {
-    max-width: 34rem;
-    font-size: 1.15rem;
-    color: rgba(255, 255, 255, 0.9);
-  }
-
-  .benefit p {
+  .benefits p {
     margin: 0;
+    color: var(--ink-soft);
   }
 
-  .slack-card {
-    grid-column: 3;
-    grid-row: 1 / span 3;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1.25rem;
-    padding: 1.25rem;
+  .benefits .benefit-channel {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--magenta-text);
+    overflow-wrap: anywhere;
+  }
+
+  .slack-mock {
+    padding: 1.5rem 1.25rem;
     border-radius: var(--radius);
-    background: #2a1a1d;
+    background: #3f1d4f;
+    color: rgba(255, 255, 255, 0.92);
     box-shadow: var(--shadow);
   }
 
-  .slack-card img {
-    width: 100%;
-    max-height: 210px;
-    object-fit: cover;
-    object-position: top;
-    border-radius: var(--radius-sm);
-    -webkit-mask-image: linear-gradient(#000 70%, transparent);
-    mask-image: linear-gradient(#000 70%, transparent);
+  .slack-workspace {
+    margin: 0 0 1.25rem;
+    padding: 0 0.5rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--white);
+  }
+
+  .slack-label {
+    margin: 0 0 0.5rem;
+    padding-inline: 0.5rem;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .slack-mock ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .slack-mock li {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 6px;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .slack-mock .hash {
+    flex: none;
+    width: 1rem;
+    color: rgba(255, 255, 255, 0.7);
   }
 
   /* Events ----------------------------------------------------------------- */
@@ -473,7 +572,7 @@ const jsonLd = {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: 1.5rem;
-    margin: 0;
+    margin: 1.5rem 0 0;
     padding: 0;
     list-style: none;
     color: var(--ink);
@@ -539,6 +638,11 @@ const jsonLd = {
     margin: 0;
     font-size: 1.1rem;
     line-height: 1.65;
+    color: var(--ink-soft);
+  }
+
+  .testimonial blockquote strong {
+    font-weight: 700;
     color: var(--ink);
   }
 
@@ -570,24 +674,18 @@ const jsonLd = {
       transform: none;
     }
 
-    .bento {
-      grid-template-columns: 1fr 1fr;
+    .community-grid {
+      grid-template-columns: 1fr;
     }
 
-    .slack-card {
-      grid-column: 1 / -1;
-      grid-row: auto;
+    .slack-mock {
+      max-width: 420px;
     }
   }
 
   @media (max-width: 620px) {
-    .bento {
+    .benefits {
       grid-template-columns: 1fr;
-    }
-
-    .benefit-lead {
-      grid-column: auto;
-      min-height: 0;
     }
 
     .exp-stats dd {

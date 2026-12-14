@@ -10,13 +10,12 @@ import { links, stats } from '../../config';
       <div>
         <p class="lede">
           We keep as much as we can free, so everyone can take part. That's only possible through sponsorship. In return,
-          you get exposure to our community of {stats.members} women in experimentation and our newsletter with
-          {' '}{stats.newsletterSubscribers} sign-ups.
+          you reach our community of {stats.members} members and our newsletter's {stats.newsletterSubscribers} readers.
         </p>
-        <a class="btn btn-light" href={links.sponsor} target="_blank" rel="noopener">
-          Talk to us about sponsoring <span class="arrow" aria-hidden="true">→</span>
-          <span class="sr-only">(opens in a new tab)</span>
+        <a class="btn btn-light" href={links.sponsor}>
+          Email us about sponsoring <span class="arrow" aria-hidden="true">→</span>
         </a>
+        <p class="email">Or write to <a href={`mailto:${links.email}`}>{links.email}</a></p>
       </div>
     </div>
   </div>
@@ -39,6 +38,17 @@ import { links, stats } from '../../config';
 
   .sponsor-card .lede {
     margin-bottom: 2rem;
+  }
+
+  .email {
+    margin: 1.25rem 0 0;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .email a {
+    color: var(--white);
+    font-weight: 700;
+    overflow-wrap: anywhere;
   }
 
   @media (max-width: 960px) {

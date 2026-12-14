@@ -75,6 +75,7 @@ const initials = w.speaker.name
 
 <style>
   .next-workshop {
+    color: var(--ink);
     display: grid;
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     overflow: hidden;
@@ -117,6 +118,11 @@ const initials = w.speaker.name
 
   .body {
     padding: clamp(1.5rem, 4vw, 2.75rem);
+  }
+
+  /* Blue focus ring on the white card, also when it sits in a dark section. */
+  .next-workshop :focus-visible {
+    outline-color: var(--blue);
   }
 
   .tags {

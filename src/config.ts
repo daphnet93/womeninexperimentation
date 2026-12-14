@@ -19,7 +19,7 @@ export const site = {
 /** Numbers shown around the site. Update these as the community grows. */
 export const stats = {
   members: '1,700+',
-  newsletterSubscribers: 'nearly 1,000',
+  newsletterSubscribers: '1,200+',
   summitParticipants: '1,000+',
   /** The representation goal for women on stages and podcasts */
   speakerGoal: '30%+',
@@ -30,7 +30,7 @@ export const awards = ['Experimentation Culture Award', 'Experimentation Elite C
 
 /** All the important links. */
 export const links = {
-  /** Application form to join the women-only Slack community */
+  /** Application form to join the Slack community (women and non-binary people) */
   joinSlack:
     'https://docs.google.com/forms/d/e/1FAIpQLSeycdbuIQjNsT9LKyCDqPqYgHRHa5_Hu7DGgXErhdvZAwIeLA/viewform',
   newsletter: 'https://womeninexperimentation.substack.com/',
@@ -40,24 +40,32 @@ export const links = {
   /** Where women can ask to be added to the speaker list */
   joinSpeakerList:
     "mailto:hello@daphnetideman.com?subject=Join%20the%20WiE%20Speaker%20List&body=Hi%2C%20%0A%0AI'd%20like%20to%20join%20the%20WiE%20speaker%20list.%20%0A%0AThanks!",
-  /** Sponsorship enquiry form */
-  sponsor: 'https://docs.google.com/forms/d/16OCkv1ipVQ0cfELc53-9T56Ei1u9_yhWK_i3jOZyiOU/viewform',
+  /** Email address for sponsorship and other questions */
+  email: 'hello@daphnetideman.com',
+  /** Sponsorship enquiry: opens an email with the subject filled in */
+  sponsor: 'mailto:hello@daphnetideman.com?subject=Sponsoring%20Women%20in%20Experimentation',
 };
 
 /**
  * Member quotes shown in "What our members say".
  * Copied from our Testimonial.to wall. Add new ones in the same format.
+ * `highlight` lists the parts of the quote shown in bold. Copy them exactly from the quote.
  */
 export const testimonials = [
   {
     quote:
       "I found WiE through my former coworker and I've been grateful ever since. It's become an amazing space to connect with other women working in CRO around the world, something I couldn't find in my local network. Thanks to WiE, I've also met fellow Spanish speakers and international professionals, which has helped me expand my network, deepen my knowledge, and always have someone reliable to turn to with questions.",
+    highlight: [
+      "It's become an amazing space to connect with other women working in CRO around the world",
+      'always have someone reliable to turn to with questions',
+    ],
     name: 'Lizette Campechano',
     role: 'Senior Analyst, Speero',
   },
   {
     quote:
       'Following influencing names on LinkedIn led to finding Women in Experimentation and other great people within this amazing community. I have been and am still learning so much from everyone. The annual summit has become my "CRO Coachella" that I look forward to and mark my calendar right after one ends.',
+    highlight: ['I have been and am still learning so much from everyone', 'my "CRO Coachella"'],
     name: 'Müge Lübic Hedegård',
     role: 'Senior CRO Specialist, BESTSELLER - JACK&JONES',
   },
