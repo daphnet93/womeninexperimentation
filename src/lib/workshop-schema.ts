@@ -26,7 +26,8 @@ export const workshopSchema = z
     /** One or more paragraphs. Leave an empty line between paragraphs. */
     abstract: z.string().min(1),
     takeaways: z.array(z.string().min(1)).min(1),
-    runningOrder: z.array(z.object({ time: z.string().min(1), item: z.string().min(1) })).default([]),
+    /** What happens in the session, in order. No exact timings. */
+    agenda: z.array(z.object({ title: z.string().min(1), detail: z.string().min(1).optional() })).default([]),
     whatToBring: z.array(z.string().min(1)).default([]),
     speaker: z.object({
       name: z.string().min(1),

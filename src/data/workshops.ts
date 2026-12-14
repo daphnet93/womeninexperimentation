@@ -40,7 +40,7 @@ export const workshops: WorkshopInput[] = [
     audience: 'Experimentation practitioners, data scientists, analysts and product managers.',
 
     abstract:
-      "When I started, running an experiment meant finding someone who had run one and asking them how. I will describe how we moved experimentation from a small central data science team to the product and engineering teams who build the features. I will then show how AI agents change that same lifecycle, and which decisions stay with people. You will review an agent's work on a fictional experiment, then design the quality check that an agent has to pass.",
+      "Elektra will show you how experimentation scales when it moves from a small central data science team to the product and engineering teams who build the features, and how AI agents change that same lifecycle.\n\nYou'll learn which decisions should stay with people, how to turn a decision rule into a check an agent must pass, and how to judge how much autonomy an automated step has earned. Then you'll try it yourself: in small groups you review an agent's work on a fictional experiment and design the quality check it has to pass.",
 
     takeaways: [
       'A view of how each stage of the experiment lifecycle changes when agents support it.',
@@ -49,15 +49,21 @@ export const workshops: WorkshopInput[] = [
       'A way to decide how much autonomy an automated step has earned.',
     ],
 
-    runningOrder: [
-      { time: '0–5 min', item: 'Introduction and live poll' },
-      { time: '5–17 min', item: 'Scaling experimentation, and the shift to team-owned testing' },
-      { time: '17–29 min', item: 'The AI lens' },
+    agenda: [
+      { title: 'Welcome and a live poll' },
       {
-        time: '29–52 min',
-        item: "Hands-on activity in small groups: review an agent's first pass, add context, design the quality gate",
+        title: 'Scaling experimentation',
+        detail: 'How testing moved from a central data science team to the teams who build the features.',
       },
-      { time: '52–60 min', item: 'Q&A' },
+      {
+        title: 'Where AI agents fit',
+        detail: 'How agents change each stage of the experiment lifecycle, and which calls stay with people.',
+      },
+      {
+        title: 'Hands-on in small groups',
+        detail: "Review an agent's first pass on a fictional experiment, add context and design the quality gate it has to pass.",
+      },
+      { title: 'Your questions', detail: 'Open Q&A with Elektra.' },
     ],
 
     whatToBring: [
@@ -93,7 +99,7 @@ export const workshops: WorkshopInput[] = [
   },
 
   // ---------------------------------------------------------------------------
-  // Past workshops. Only the basics are needed: no running order, partner or form.
+  // Past workshops. Only the basics are needed: no agenda, partner or form.
   // ---------------------------------------------------------------------------
   {
     slug: 'buy-in-up-to-c-level',

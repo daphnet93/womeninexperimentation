@@ -56,6 +56,10 @@ The form, the thank-you message and the calendar buttons are built. The part tha
 (`/api/register`), saves them to a Google Sheet and registers people in Zoom comes next. Until then, submitting the
 form shows an error, so keep workshops on `'draft'` or announce them with another sign-up link.
 
+The form sends: `slug`, `firstName`, `lastName`, `company`, `email`, `newsletterOptIn` (WiE newsletter tick box) and
+`partnerOptIn` (partner tick box, only shown when the workshop has a partner and `consentText`). Both tick boxes are
+optional and unticked by default.
+
 When it's added, it will use the settings listed in `.env.example`:
 
 - **Google Sheet**: create a Google Cloud service account, share the Sheet with its email address as an Editor, and

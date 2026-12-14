@@ -89,16 +89,21 @@ const id = (name: string) => `${w.slug}-${name}`;
               <input id={id('website')} name="website" type="text" tabindex="-1" autocomplete="off" />
             </div>
 
-            {
-              w.partner && w.consentText && (
-                <label class="consent" for={id('optin')}>
-                  <input id={id('optin')} name="partnerOptIn" type="checkbox" />
-                  <span>
-                    {w.consentText} <span class="optional">(optional)</span>
-                  </span>
-                </label>
-              )
-            }
+            <fieldset class="optins">
+              <legend>Stay in touch <span class="optional">(optional, tick as many as you like)</span></legend>
+              <label class="consent" for={id('newsletter')}>
+                <input id={id('newsletter')} name="newsletterOptIn" type="checkbox" />
+                <span>Yes, send me the Women in Experimentation newsletter once a month. You can unsubscribe at any time.</span>
+              </label>
+              {
+                w.partner && w.consentText && (
+                  <label class="consent" for={id('optin')}>
+                    <input id={id('optin')} name="partnerOptIn" type="checkbox" />
+                    <span>{w.consentText}</span>
+                  </label>
+                )
+              }
+            </fieldset>
 
             <p class="form-error" role="alert" data-form-error hidden />
 
@@ -218,6 +223,7 @@ const id = (name: string) => `${w.slug}-${name}`;
         lastName: String(data.get('lastName') ?? ''),
         company: String(data.get('company') ?? ''),
         email: String(data.get('email') ?? ''),
+        newsletterOptIn: data.get('newsletterOptIn') === 'on',
         partnerOptIn: data.get('partnerOptIn') === 'on',
         website: String(data.get('website') ?? ''),
       };
@@ -353,6 +359,27 @@ const id = (name: string) => `${w.slug}-${name}`;
     width: 1px;
     height: 1px;
     overflow: hidden;
+  }
+
+  .optins {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .optins legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .optins legend .optional {
+    white-space: normal;
+    font-weight: 400;
+    color: var(--ink-soft);
   }
 
   .consent {

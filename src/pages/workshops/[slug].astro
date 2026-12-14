@@ -41,7 +41,7 @@ const initials = w.speaker.name
   .slice(0, 2)
   .join('');
 const duration = w.durationMinutes ? `${w.durationMinutes} minutes` : undefined;
-const hasPractical = w.runningOrder.length > 0 || Boolean(w.audience || w.format) || (!past && w.whatToBring.length > 0);
+const hasPractical = w.agenda.length > 0 || Boolean(w.audience || w.format) || (!past && w.whatToBring.length > 0);
 
 const jsonLd = draft
   ? undefined
@@ -76,7 +76,12 @@ const jsonLd = draft
     };
 ---
 
-<Base title={w.shortTitle} description={paragraphs(w.abstract)[0]} jsonLd={jsonLd} noindex={draft}>
+<Base
+  title={past ? w.shortTitle : `Free workshop: ${w.shortTitle}`}
+  description={past ? paragraphs(w.abstract)[0] : `Free online workshop on ${ukDateLabel(w)}. ${paragraphs(w.abstract)[0]}`}
+  jsonLd={jsonLd}
+  noindex={draft}
+>
   <!-- HERO: what, when, who, free, partner, and the form -->
   <section class="lp-hero dark">
     <div class:list={['container hero-grid', { 'no-form': past }]}>
@@ -90,6 +95,18 @@ const jsonLd = draft
           {past && <li>Past workshop</li>}
           {draft && <li>Draft</li>}
         </ul>
+
+        {
+          w.partner && (
+            <div class="hero-partner">
+              <span>In partnership with</span>
+              <a href={w.partner.url} target="_blank" rel="noopener">
+                {w.partner.logo ? <img src={w.partner.logo} alt={w.partner.name} height="28" /> : w.partner.name}
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </div>
+          )
+        }
 
         <h1>{w.title}</h1>
 
@@ -144,18 +161,6 @@ const jsonLd = draft
             )
           }
         </ul>
-
-        {
-          w.partner && (
-            <div class="hero-partner">
-              <span>In partnership with</span>
-              <a href={w.partner.url} target="_blank" rel="noopener">
-                {w.partner.logo ? <img src={w.partner.logo} alt={w.partner.name} height="28" /> : w.partner.name}
-                <span class="sr-only">(opens in a new tab)</span>
-              </a>
-            </div>
-          )
-        }
 
         {
           open && (
@@ -246,19 +251,19 @@ const jsonLd = draft
     </div>
   </section>
 
-  <!-- RUNNING ORDER + PRACTICAL -->
+  <!-- AGENDA + PRACTICAL -->
   {
     hasPractical && (
       <section class="section practical-section">
         <div class="container practical-grid">
-          {w.runningOrder.length > 0 && (
+          {w.agenda.length > 0 && (
             <div>
-              <h2>Running order</h2>
+              <h2>Agenda</h2>
               <ol class="agenda">
-                {w.runningOrder.map((r) => (
+                {w.agenda.map((a) => (
                   <li>
-                    <span class="agenda-time">{r.time}</span>
-                    <span class="agenda-item">{r.item}</span>
+                    <h3>{a.title}</h3>
+                    {a.detail && <p>{a.detail}</p>}
                   </li>
                 ))}
               </ol>
@@ -503,6 +508,7 @@ const jsonLd = draft
   }
 
   .hero-partner {
+    margin-bottom: 1.5rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -661,33 +667,51 @@ const jsonLd = draft
   .agenda {
     margin: 0;
     padding: 0;
-    border-left: 2px solid var(--line-strong);
     list-style: none;
+    counter-reset: step;
   }
 
   .agenda li {
     position: relative;
-    display: grid;
-    grid-template-columns: 6.5rem 1fr;
-    gap: 1rem;
-    padding: 0 0 1.25rem 1.5rem;
+    padding: 0 0 1.5rem 3.25rem;
+    counter-increment: step;
   }
 
+  /* Number in a circle, joined by a line to the next step. */
   .agenda li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--violet);
+    color: var(--white);
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+
+  .agenda li:not(:last-child)::after {
     content: '';
     position: absolute;
-    left: -7px;
-    top: 0.45em;
-    width: 12px;
-    height: 12px;
-    border: 3px solid var(--magenta-text);
-    border-radius: 50%;
-    background: var(--paper);
+    left: calc(1.05rem - 1px);
+    top: 2.4rem;
+    bottom: 0.3rem;
+    width: 2px;
+    background: var(--line-strong);
   }
 
-  .agenda-time {
-    font-weight: 700;
-    color: var(--magenta-text);
+  .agenda h3 {
+    margin: 0.3rem 0 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  .agenda p {
+    margin: 0;
+    color: var(--ink-soft);
   }
 
   .practical {
@@ -814,11 +838,6 @@ const jsonLd = draft
   @media (max-width: 640px) {
     .partner-inner {
       grid-template-columns: 1fr;
-    }
-
-    .agenda li {
-      grid-template-columns: 1fr;
-      gap: 0.2rem;
     }
   }
 </style>
