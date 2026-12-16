@@ -41,7 +41,7 @@ export const links = {
    * The Google Form speakers fill in to join or update their profile.
    * Paste the form's link (Send -> link icon) between the quotes. While it's empty, the email link below is used.
    */
-  speakerForm: '',
+  speakerForm: 'https://docs.google.com/forms/d/e/1FAIpQLSfXUZ_-xCoi5QJtTMBMOaqlwLZ8OpIN9iYL_iLEXv5taEG5rA/viewform',
   /** Where women can ask to be added to the speaker list (used until speakerForm is filled in) */
   joinSpeakerList:
     "mailto:hello@daphnetideman.com?subject=Join%20the%20WiE%20Speaker%20List&body=Hi%2C%20%0A%0AI'd%20like%20to%20join%20the%20WiE%20speaker%20list.%20%0A%0AThanks!",
