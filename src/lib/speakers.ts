@@ -1,0 +1,79 @@
+/**
+ * The speaker list, as fetched from the Google Sheet by scripts/sync-speakers.mjs before the build.
+ * The JSON file is generated and never committed. If it's missing, the list is empty and the
+ * speakers page links to the old Airtable list.
+ */
+import { OPTIONS } from '../../scripts/speakers-core.mjs';
+
+export interface Speaker {
+  slug: string;
+  name: string;
+  pronouns: string;
+  jobTitle: string;
+  company: string;
+  country: string;
+  city: string;
+  bio: string;
+  linkedin?: string;
+  website?: string;
+  photo?: string;
+  years: string;
+  languages: string[];
+  availability: string[];
+  industries: string[];
+  otherIndustries: string[];
+  expertise: string[];
+  otherExpertise: string[];
+  spokenBefore: string;
+  largestAudience: string;
+  recentTalks: string;
+  topics: string;
+  levels: string[];
+  formats: string[];
+  recording?: string;
+  /** Date of the speaker's latest form response, YYYY-MM-DD. Missing for older profiles. */
+  updated?: string;
+  /** From the original list: the speaker hasn't filled in the new form yet. */
+  older: boolean;
+}
+
+const files = import.meta.glob<Speaker[]>('../data/speakers.json', { eager: true, import: 'default' });
+export const speakers: Speaker[] = Object.values(files)[0] ?? [];
+
+export const speakerOptions = OPTIONS;
+
+/** Values that appear in the list, sorted by how often they appear. */
+export function valuesOf(key: 'languages' | 'country', list = speakers) {
+  const counts = new Map<string, number>();
+  for (const s of list) {
+    const values = key === 'country' ? [s.country] : s[key];
+    for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
+}
+
+/** Only options at least one speaker picked, so filters never lead to an empty list. */
+export const usedOptions = (key: 'expertise' | 'industries' | 'formats' | 'levels' | 'availability') =>
+  speakerOptions[key].filter((o) => speakers.some((s) => s[key].includes(o)));
+
+export const initials = (name: string) =>
+  name
+    .replace(/^(dr|drs)\.?\s+/i, '')
+    .split(/\s+/)
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+export const roleLine = (s: Speaker) => [s.jobTitle, s.company].filter(Boolean).join(', ');
+
+export const placeLine = (s: Speaker) => [s.city, s.country].filter(Boolean).join(', ');
+
+export const updatedLabel = (s: Speaker) =>
+  s.updated
+    ? new Date(`${s.updated}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : undefined;
+
+/** Short format names for chips: "Keynote (20–40m)" -> "Keynote". */
+export const shortFormat = (f: string) => f.replace(/\s*\(.*\)$/, '');

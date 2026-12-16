@@ -1,0 +1,358 @@
+---
+/**
+ * One page per speaker, built from the speaker list (see scripts/sync-speakers.mjs).
+ * Email addresses are never shown: organisers reach speakers through LinkedIn or their website.
+ * Older profiles are kept out of search engines, because their details may be out of date.
+ */
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import { speakers, type Speaker, initials, roleLine, placeLine, updatedLabel } from '../../lib/speakers';
+import { speakerFormHref } from '../../config';
+
+export const getStaticPaths = (() =>
+  speakers.map((speaker) => ({ params: { slug: speaker.slug }, props: { speaker } }))) satisfies GetStaticPaths;
+
+interface Props {
+  speaker: Speaker;
+}
+
+const { speaker: s } = Astro.props;
+const role = roleLine(s);
+const place = placeLine(s);
+const firstName = s.name.replace(/^(dr|drs)\.?\s+/i, '').split(' ')[0];
+const paragraphs = (text: string) => text.split(/\n\n/).filter(Boolean);
+const expertise = [...s.expertise, ...s.otherExpertise];
+const industries = [...s.industries, ...s.otherIndustries];
+
+const details: [string, string][] = [
+  ['Formats', s.formats.join(', ')],
+  ['Audience level', s.levels.join(', ')],
+  ['Industries', industries.join(', ')],
+  ['Languages', s.languages.join(', ')],
+  ['Can speak', s.availability.map((a) => (a === 'Onsite' ? 'On site' : a)).join(' and ')],
+  ['Years of experience', s.years],
+  ['Spoken at conferences before', s.spokenBefore],
+  ['Largest audience', s.largestAudience],
+].filter((d): d is [string, string] => Boolean(d[1]));
+
+const description = [role, s.country].filter(Boolean).join(', ');
+---
+
+<Base
+  title={`${s.name}, speaker`}
+  description={`${s.name}${description ? `, ${description}` : ''}. On the Women in Experimentation speaker list.`}
+  noindex={s.older}
+>
+  <section class="profile-hero">
+    <div class="container hero-grid">
+      {
+        s.photo ? (
+          <img class="photo" src={s.photo} alt={`Photo of ${s.name}`} width="240" height="240" />
+        ) : (
+          <span class="photo initials" aria-hidden="true">
+            {initials(s.name)}
+          </span>
+        )
+      }
+      <div>
+        <a class="back" href="/speakers/#directory"><span aria-hidden="true">←</span> All speakers</a>
+        <h1>{s.name}</h1>
+        {s.pronouns && <p class="pronouns">{s.pronouns}</p>}
+        {role && <p class="role">{role}</p>}
+        {place && <p class="place">{place}</p>}
+
+        {
+          expertise.length > 0 && (
+            <ul class="tags" role="list" aria-label="Areas of expertise">
+              {expertise.map((e) => (
+                <li>{e}</li>
+              ))}
+            </ul>
+          )
+        }
+
+        <div class="contact">
+          {
+            s.linkedin && (
+              <a class="btn btn-primary" href={s.linkedin} target="_blank" rel="noopener">
+                Contact {firstName} on LinkedIn <span class="arrow" aria-hidden="true">→</span>
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            )
+          }
+          {
+            s.website && (
+              <a class="btn btn-ghost" href={s.website} target="_blank" rel="noopener">
+                Website
+                <span class="sr-only">of {s.name} (opens in a new tab)</span>
+              </a>
+            )
+          }
+        </div>
+
+        <p class="freshness">
+          {s.older ? 'Older profile: these details come from our earlier list and may be out of date.' : `Profile updated ${updatedLabel(s)}`}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section profile-body">
+    <div class="container body-grid">
+      <div class="main-col">
+        {
+          s.bio && (
+            <>
+              <h2>About {firstName}</h2>
+              {paragraphs(s.bio).map((p) => (
+                <p>{p}</p>
+              ))}
+            </>
+          )
+        }
+
+        {
+          s.topics && (
+            <>
+              <h2>Talk topics</h2>
+              {paragraphs(s.topics).map((p) => (
+                <p>{p}</p>
+              ))}
+            </>
+          )
+        }
+
+        {
+          s.recentTalks && (
+            <>
+              <h2>Recent talks</h2>
+              {paragraphs(s.recentTalks).map((p) => (
+                <p>{p}</p>
+              ))}
+            </>
+          )
+        }
+
+        {
+          s.recording && (
+            <p>
+              <a class="recording" href={s.recording} target="_blank" rel="noopener">
+                Watch a talk by {firstName}
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </p>
+          )
+        }
+      </div>
+
+      <aside class="side-col" aria-label="Speaking details">
+        {
+          details.length > 0 && (
+            <div class="details-card">
+              <h2 id="details-title">Speaking details</h2>
+              <dl>
+                {details.map(([term, value]) => (
+                  <div>
+                    <dt>{term}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )
+        }
+
+        <div class="update-card">
+          <h2>{s.older ? `Are you ${firstName}?` : 'Is this you?'}</h2>
+          <p>
+            {
+              s.older
+                ? 'Fill in the new speaker form so organisers see your current role, topics and photo.'
+                : 'Use the link in your confirmation email to change your answers, or fill in the form again.'
+            }
+          </p>
+          <a class="btn btn-ghost" href={speakerFormHref}>Update your profile</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .profile-hero {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+    background: var(--paper-2);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: clamp(1.5rem, 5vw, 3.5rem);
+    align-items: center;
+  }
+
+  .photo {
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: var(--shadow);
+  }
+
+  .initials {
+    display: grid;
+    place-items: center;
+    background: var(--violet);
+    color: var(--white);
+    font-size: 4rem;
+    font-weight: 800;
+  }
+
+  .back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--ink-soft);
+  }
+
+  .back:hover {
+    text-decoration: underline;
+  }
+
+  h1 {
+    margin-bottom: 0.4rem;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+  }
+
+  .pronouns,
+  .role,
+  .place {
+    margin: 0 0 0.2rem;
+  }
+
+  .pronouns,
+  .place {
+    color: var(--ink-soft);
+  }
+
+  .role {
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    background: #efe7f7;
+    color: #4f2378;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .freshness {
+    margin: 1.25rem 0 0;
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+  }
+
+  .body-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  .main-col h2,
+  .side-col h2 {
+    font-size: 1.4rem;
+  }
+
+  .main-col h2:not(:first-child) {
+    margin-top: 2.25rem;
+  }
+
+  .main-col p {
+    max-width: 44rem;
+    font-size: 1.05rem;
+    line-height: 1.7;
+  }
+
+  .recording {
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .details-card,
+  .update-card {
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .update-card {
+    margin-top: 1.25rem;
+    border-left: 4px solid var(--violet);
+  }
+
+  .update-card p {
+    color: var(--ink-soft);
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  dl div {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  dl div:last-child {
+    border-bottom: 0;
+  }
+
+  dt {
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 860px) {
+    .hero-grid,
+    .body-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .photo {
+      width: 160px;
+      height: 160px;
+    }
+
+    .initials {
+      font-size: 3rem;
+    }
+  }
+</style>

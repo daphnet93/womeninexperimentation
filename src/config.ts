@@ -35,9 +35,14 @@ export const links = {
     'https://docs.google.com/forms/d/e/1FAIpQLSeycdbuIQjNsT9LKyCDqPqYgHRHa5_Hu7DGgXErhdvZAwIeLA/viewform',
   newsletter: 'https://womeninexperimentation.substack.com/',
   newsletterEmbed: 'https://womeninexperimentation.substack.com/embed',
-  /** Public Airtable view of the speaker list */
+  /** The old Airtable list. Only used while the website has no speaker data yet. */
   speakerList: 'https://airtable.com/appZmpy6Z73aEjIQr/shrddaTHSkA46Gl1m',
-  /** Where women can ask to be added to the speaker list */
+  /**
+   * The Google Form speakers fill in to join or update their profile.
+   * Paste the form's link (Send -> link icon) between the quotes. While it's empty, the email link below is used.
+   */
+  speakerForm: '',
+  /** Where women can ask to be added to the speaker list (used until speakerForm is filled in) */
   joinSpeakerList:
     "mailto:hello@daphnetideman.com?subject=Join%20the%20WiE%20Speaker%20List&body=Hi%2C%20%0A%0AI'd%20like%20to%20join%20the%20WiE%20speaker%20list.%20%0A%0AThanks!",
   /** Email address for sponsorship and other questions */
@@ -91,3 +96,6 @@ export const nav = [
   { label: 'Newsletter', href: '/newsletter/' },
   { label: 'About', href: '/about/' },
 ];
+
+/** Link to join or update the speaker list: the Google Form once it's filled in above, otherwise email. */
+export const speakerFormHref = links.speakerForm || links.joinSpeakerList;

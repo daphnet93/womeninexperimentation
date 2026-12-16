@@ -5,6 +5,10 @@ Pushing to `main` publishes to production: only do it when the site owner has sa
 
 Before you finish a change, run `npm run build` (type-check + build) and fix every error.
 
+The repository is public. Speaker data comes from a Google Sheet at build time (`scripts/sync-speakers.mjs`):
+never commit `src/data/speakers.json`, speaker photos or anything else with personal details, and never show
+email addresses, gender, ethnicity, other diversity answers or accessibility needs on the site.
+
 ## Accessibility: standing rules (WCAG 2.2 AA)
 
 Adapted from Shirley van Haalem's "Prompt It Accessible" guide (Online Dialogue). Apply them to every change.

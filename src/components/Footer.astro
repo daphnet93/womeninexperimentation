@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { links, team, stats } from '../config';
+import { speakerFormHref, links, team, stats } from '../config';
 
 const year = new Date().getFullYear();
 ---
@@ -49,7 +49,7 @@ const year = new Date().getFullYear();
           <li><a href="/workshops/">Workshops</a></li>
           <li><a href="/events/">Events and summits</a></li>
           <li><a href="/speakers/">Find a speaker</a></li>
-          <li><a href={links.joinSpeakerList}>Join the speaker list</a></li>
+          <li><a href={speakerFormHref}>Join the speaker list</a></li>
         </ul>
       </nav>
 

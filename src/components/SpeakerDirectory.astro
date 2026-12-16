@@ -1,0 +1,626 @@
+---
+/**
+ * Searchable speaker directory on /speakers/.
+ * Without JavaScript every speaker is listed. With it, the filters narrow the list and
+ * the chosen filters are kept in the page address, so an organiser can share a filtered list.
+ */
+import {
+  speakers,
+  usedOptions,
+  valuesOf,
+  initials,
+  roleLine,
+  shortFormat,
+  updatedLabel,
+} from '../lib/speakers';
+import { links, speakerFormHref } from '../config';
+
+const expertise = usedOptions('expertise');
+const industries = usedOptions('industries');
+const formats = usedOptions('formats');
+const levels = usedOptions('levels');
+const availability = usedOptions('availability');
+const languages = valuesOf('languages');
+const countries = valuesOf('country');
+const updatedCount = speakers.filter((s) => !s.older).length;
+
+const join = (values: string[]) => values.join('|');
+const searchText = (s: (typeof speakers)[number]) =>
+  [s.name, s.jobTitle, s.company, s.country, s.city, s.topics, s.recentTalks, s.bio, ...s.expertise, ...s.otherExpertise, ...s.industries, ...s.otherIndustries]
+    .join(' ')
+    .toLowerCase();
+---
+
+<section class="section directory" id="directory" aria-labelledby="directory-title">
+  <div class="container">
+    <div class="dir-head">
+      <h2 id="directory-title">Find a speaker</h2>
+      {
+        speakers.length > 0 && (
+          <p class="lede">
+            {speakers.length} women and non-binary speakers in experimentation, CRO and growth. Filter by topic, format or
+            language, then reach out to them directly.
+          </p>
+        )
+      }
+    </div>
+
+    {
+      speakers.length === 0 ? (
+        <div class="dir-empty">
+          <p>The speaker list is moving onto this page. Until then, you can find it on Airtable.</p>
+          <a class="btn btn-primary" href={links.speakerList} target="_blank" rel="noopener">
+            See the speaker list <span class="arrow" aria-hidden="true">→</span>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        </div>
+      ) : (
+        <div class="dir-grid">
+          <form class="filters" data-filters aria-label="Filter speakers" role="search">
+            <div class="field">
+              <label for="speaker-search">Search</label>
+              <input id="speaker-search" name="q" type="search" autocomplete="off" aria-describedby="speaker-search-hint" />
+              <p class="hint" id="speaker-search-hint">Name, topic, company or country</p>
+            </div>
+
+            <details class="filter-more" open data-filter-details>
+              <summary>Filters</summary>
+
+              <fieldset>
+                <legend>Area of expertise</legend>
+                {expertise.map((o, i) => (
+                  <label class="check" for={`f-exp-${i}`}>
+                    <input id={`f-exp-${i}`} type="checkbox" name="expertise" value={o} />
+                    {o}
+                  </label>
+                ))}
+              </fieldset>
+
+              <fieldset>
+                <legend>Format</legend>
+                {formats.map((o, i) => (
+                  <label class="check" for={`f-fmt-${i}`}>
+                    <input id={`f-fmt-${i}`} type="checkbox" name="formats" value={o} />
+                    {o}
+                  </label>
+                ))}
+              </fieldset>
+
+              <fieldset>
+                <legend>Audience level</legend>
+                {levels.map((o, i) => (
+                  <label class="check" for={`f-lvl-${i}`}>
+                    <input id={`f-lvl-${i}`} type="checkbox" name="levels" value={o} />
+                    {o}
+                  </label>
+                ))}
+              </fieldset>
+
+              <fieldset>
+                <legend>Can speak</legend>
+                {availability.map((o, i) => (
+                  <label class="check" for={`f-av-${i}`}>
+                    <input id={`f-av-${i}`} type="checkbox" name="availability" value={o} />
+                    {o === 'Onsite' ? 'On site' : o}
+                  </label>
+                ))}
+              </fieldset>
+
+              <div class="field">
+                <label for="f-industry">Industry</label>
+                <select id="f-industry" name="industries">
+                  <option value="">Any industry</option>
+                  {industries.map((o) => (
+                    <option value={o}>{o}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-language">Language</label>
+                <select id="f-language" name="languages">
+                  <option value="">Any language</option>
+                  {languages.map((o) => (
+                    <option value={o}>{o}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-country">Based in</label>
+                <select id="f-country" name="country">
+                  <option value="">Anywhere</option>
+                  {countries.map((o) => (
+                    <option value={o}>{o}</option>
+                  ))}
+                </select>
+              </div>
+
+              <label class="check updated-only" for="f-updated">
+                <input id="f-updated" type="checkbox" name="updated" value="1" />
+                Only profiles updated since the 2025 refresh ({updatedCount})
+              </label>
+            </details>
+
+            <button class="btn btn-ghost reset" type="reset">Clear filters</button>
+          </form>
+
+          <div class="results">
+            <p class="count" data-count aria-live="polite">
+              Showing all {speakers.length} speakers
+            </p>
+            <ul class="speaker-grid" role="list" data-list>
+              {speakers.map((s) => (
+                <li
+                  data-speaker
+                  data-expertise={join(s.expertise)}
+                  data-formats={join(s.formats)}
+                  data-levels={join(s.levels)}
+                  data-availability={join(s.availability)}
+                  data-industries={join(s.industries)}
+                  data-languages={join(s.languages)}
+                  data-country={s.country}
+                  data-updated={s.older ? '0' : '1'}
+                  data-search={searchText(s)}
+                >
+                  <article class:list={['speaker', { older: s.older }]}>
+                    {s.photo ? (
+                      <img src={s.photo} alt="" width="96" height="96" loading="lazy" decoding="async" />
+                    ) : (
+                      <span class="avatar" aria-hidden="true">
+                        {initials(s.name)}
+                      </span>
+                    )}
+                    <div class="speaker-body">
+                      <h3>
+                        <a href={`/speakers/${s.slug}/`}>{s.name}</a>
+                      </h3>
+                      {s.pronouns && <p class="pronouns">{s.pronouns}</p>}
+                      {roleLine(s) && <p class="role">{roleLine(s)}</p>}
+                      {s.country && <p class="place">{s.country}</p>}
+                      {(s.expertise.length > 0 || s.formats.length > 0) && (
+                        <ul class="tags" role="list" aria-label="Expertise and formats">
+                          {s.expertise.slice(0, 3).map((e) => (
+                            <li>{e}</li>
+                          ))}
+                          {s.formats.slice(0, 2).map((f) => (
+                            <li class="tag-format">{shortFormat(f)}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <p class="freshness">
+                        {s.older ? 'Older profile, may be out of date' : `Updated ${updatedLabel(s)}`}
+                      </p>
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
+            <div class="no-results" data-empty hidden>
+              <p>No speakers match all of these filters. Try removing one.</p>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    <aside class="join-box" aria-labelledby="join-title">
+      <h2 id="join-title">Want to be on the list?</h2>
+      <p>
+        Women and non-binary people in experimentation, CRO and growth can add themselves. Already on it? Use the same
+        form to update your details.
+      </p>
+      <a class="btn btn-primary" href={speakerFormHref}>
+        Join or update your profile <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </aside>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-filters]');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-speaker]')];
+  const count = document.querySelector<HTMLElement>('[data-count]');
+  const empty = document.querySelector<HTMLElement>('[data-empty]');
+  const details = document.querySelector<HTMLDetailsElement>('[data-filter-details]');
+
+  if (form && count && empty) {
+    // On small screens the filters start folded away so the list is visible first.
+    if (details && window.matchMedia('(max-width: 960px)').matches) details.open = false;
+
+    const multi = ['expertise', 'formats', 'levels', 'availability'];
+    const single = ['industries', 'languages', 'country'];
+
+    const apply = () => {
+      const data = new FormData(form);
+      const q = String(data.get('q') ?? '')
+        .trim()
+        .toLowerCase();
+      const words = q.split(/\s+/).filter(Boolean);
+      const chosen = Object.fromEntries(multi.map((k) => [k, data.getAll(k).map(String)]));
+      const picked = Object.fromEntries(single.map((k) => [k, String(data.get(k) ?? '')]));
+      const updatedOnly = data.get('updated') === '1';
+
+      let shown = 0;
+      for (const item of items) {
+        const has = (key: string) => (item.dataset[key] ?? '').split('|');
+        const ok =
+          words.every((w) => (item.dataset.search ?? '').includes(w)) &&
+          multi.every((k) => chosen[k].length === 0 || chosen[k].some((v) => has(k).includes(v))) &&
+          single.every((k) => !picked[k] || has(k).includes(picked[k])) &&
+          (!updatedOnly || item.dataset.updated === '1');
+        item.hidden = !ok;
+        if (ok) shown++;
+      }
+
+      const filtered = shown !== items.length;
+      count.textContent = filtered ? `Showing ${shown} of ${items.length} speakers` : `Showing all ${items.length} speakers`;
+      empty.hidden = shown > 0;
+
+      // Keep the filters in the address so a filtered list can be shared.
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      for (const k of multi) for (const v of chosen[k]) params.append(k, v);
+      for (const k of single) if (picked[k]) params.set(k, picked[k]);
+      if (updatedOnly) params.set('updated', '1');
+      const query = params.toString();
+      history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
+    };
+
+    // Restore filters from a shared link.
+    const params = new URLSearchParams(location.search);
+    for (const [key, value] of params) {
+      const fields = form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(`[name="${CSS.escape(key)}"]`);
+      for (const field of fields) {
+        if (field instanceof HTMLInputElement && field.type === 'checkbox') {
+          if (field.value === value) field.checked = true;
+        } else {
+          field.value = value;
+        }
+      }
+    }
+    if (params.size > 0 && details) details.open = true;
+
+    form.addEventListener('input', apply);
+    form.addEventListener('change', apply);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.addEventListener('reset', () => setTimeout(apply));
+    apply();
+  }
+</script>
+
+<style>
+  .directory {
+    padding-top: 0;
+  }
+
+  .dir-head {
+    max-width: 48rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .dir-head h2 {
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  }
+
+  .dir-empty {
+    padding: 2rem;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .dir-grid {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  /* Filters ------------------------------------------------------------------ */
+  .filters {
+    display: none;
+    position: sticky;
+    /* Clear the sticky site header (the same offset the page uses for anchor jumps). */
+    top: 5.5rem;
+    max-height: calc(100vh - 7rem);
+    overflow: auto;
+    padding: 1.25rem;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  :global(.js) .filters {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .field label,
+  .filters legend {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.7rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  .filter-more summary {
+    display: none;
+  }
+
+  .filter-more > :not(summary) {
+    margin-top: 1.25rem;
+  }
+
+  .filter-more > fieldset:first-of-type {
+    margin-top: 0;
+  }
+
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: 0.4rem;
+    padding: 0;
+  }
+
+  .check {
+    display: flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+    padding: 0.3rem 0;
+    font-size: 0.93rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+
+  .check input {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--magenta-text);
+  }
+
+  .updated-only {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .reset {
+    width: 100%;
+  }
+
+  /* Results ------------------------------------------------------------------ */
+  .count {
+    margin: 0 0 1rem;
+    font-weight: 700;
+  }
+
+  .speaker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .speaker-grid > li[hidden] {
+    display: none;
+  }
+
+  .speaker {
+    position: relative;
+    display: flex;
+    gap: 1rem;
+    height: 100%;
+    padding: 1.15rem;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .speaker:hover {
+    box-shadow:
+      var(--shadow),
+      0 0 0 2px var(--line-strong);
+  }
+
+  .speaker img,
+  .avatar {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    background: var(--violet);
+    color: var(--white);
+    font-weight: 800;
+  }
+
+  .older .avatar {
+    background: var(--paper-2);
+    color: var(--ink-soft);
+  }
+
+  .speaker-body {
+    min-width: 0;
+  }
+
+  .speaker h3 {
+    margin: 0 0 0.15rem;
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+  }
+
+  .speaker h3 a {
+    text-decoration: none;
+  }
+
+  .speaker h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .speaker h3 a:hover {
+    text-decoration: underline;
+  }
+
+  .speaker p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .pronouns,
+  .place {
+    color: var(--ink-soft);
+  }
+
+  .role {
+    color: var(--ink);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    padding: 0.15rem 0.5rem;
+    border-radius: 5px;
+    background: #efe7f7;
+    color: #4f2378;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .tags .tag-format {
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+
+  .speaker .freshness {
+    margin-top: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+
+  .older .freshness {
+    font-weight: 600;
+  }
+
+  .no-results {
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    background: var(--white);
+  }
+
+  .no-results p {
+    margin: 0;
+  }
+
+  /* Join box ----------------------------------------------------------------- */
+  .join-box {
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border-left: 4px solid var(--violet);
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+
+  .join-box h2 {
+    font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  }
+
+  .join-box p {
+    max-width: 40rem;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 960px) {
+    .dir-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .filters {
+      position: static;
+      max-height: none;
+    }
+
+    .filter-more summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 0 0.9rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .filter-more summary::-webkit-details-marker {
+      display: none;
+    }
+
+    /* Chevron so it is clear the row opens and closes. */
+    .filter-more summary::after {
+      content: '';
+      width: 0.55rem;
+      height: 0.55rem;
+      margin-bottom: 0.2rem;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    .filter-more[open] summary {
+      margin-bottom: 0.25rem;
+    }
+
+    .filter-more[open] summary::after {
+      margin: 0.2rem 0 0;
+      transform: rotate(-135deg);
+    }
+  }
+</style>

@@ -91,6 +91,52 @@ date stays "upcoming" until you add `past: true`.
 To add a cover image, upload it to `src/assets/events/` and point to it in the event:
 `image: '../../assets/events/my-image.jpg'`. Images are compressed and resized automatically.
 
+### The speaker list
+
+The Speakers page shows everyone on the speaker list, with filters and a profile page per speaker. The list is
+built from the **Google Sheet** that collects the speaker form's answers, every time the site is built (on each
+push and every night). Nobody needs to copy anything over: when someone fills in or edits the form, they appear on
+the site by the next morning.
+
+What the site shows: name, pronouns, job, company, city and country, bio, photo, LinkedIn, website, languages,
+expertise, industries, formats, audience levels, talks and a recording link. What it never shows: email, gender,
+ethnicity and the other diversity answers, accessibility needs and contact preference. Event organisers contact
+speakers through LinkedIn or their website.
+
+The Sheet has three tabs:
+
+| Tab                   | What it is for                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Form Responses 1`    | Filled in by the Google Form. Don't rename it or its column headings.                                 |
+| `Older profiles`      | Speakers from the original list who haven't filled in the new form. Shown with "Older profile, may be out of date" and left out of search engines. When one of them fills in the form, the form answer wins automatically. |
+| `Hidden`              | Anyone who should not appear. Columns `Full name` and `LinkedIn (URL)`; fill in either.                |
+
+Things to know:
+
+- Only answers that gave consent to publish are shown.
+- If someone sends the form twice (same LinkedIn or same name), only the newest answer is used.
+- Speakers can change their answers through the "Edit your response" link in their confirmation email. This needs
+  **Settings → Responses → Allow response editing** switched on in the Google Form.
+- Photos come from the form's file upload and are resized for the web during the build.
+- Speaker data and photos are never stored in this (public) repository. They are fetched during the build only.
+
+**One-time setup** (lets the build read the Sheet; until this is done the page links to the old list instead):
+
+1. In [Google Cloud](https://console.cloud.google.com/), create a project, then enable the **Google Sheets API** and
+   the **Google Drive API** for it.
+2. **IAM & Admin → Service accounts → Create service account** (no roles needed). Open it, go to **Keys → Add key →
+   Create new key → JSON** and download the file.
+3. Share the Google Sheet **and** the Drive folder with the form's uploaded headshots with the service account's
+   email address (ends in `iam.gserviceaccount.com`) as **Viewer**.
+4. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, add
+   - `GOOGLE_SERVICE_ACCOUNT_JSON`: the whole contents of the JSON file,
+   - `SPEAKERS_SHEET_ID`: the long ID in the Sheet's address, between `/d/` and `/edit`.
+5. Put the Google Form's link in `src/config.ts` as `speakerForm`, so the "Join or update your profile" buttons go to it.
+6. Run **Actions → Deploy → Run workflow** to check it. If the Sheet can't be read, the build fails and the last
+   working version of the site stays online.
+
+Developers can run `npm run sync-speakers` locally with the same two environment variables set.
+
 ---
 
 ## How publishing works
@@ -145,12 +191,14 @@ src/
   content.config.ts    Event fields (schema)
   content/events/      One Markdown file per event
   data/workshops.ts    All workshops (validated by lib/workshop-schema.ts)
+  data/speakers.json   Speaker list, generated at build time from the Google Sheet (not in git)
   lib/                 Event and workshop helpers, .ics calendar generation
   layouts/Base.astro   <head>, SEO tags, header, footer
   components/          Header, Footer, Logo, EventCard, WorkshopCard, WorkshopRegistration
   components/sections/ Speakers, newsletter, about and sponsor blocks (homepage + their own pages)
   pages/               Home, workshops, events, speakers, newsletter, about, .ics endpoints, 404
   styles/global.css    Brand tokens (colours from the logo), typography, buttons
+scripts/               sync-speakers.mjs (reads the Sheet), speakers-core.mjs (merging rules)
 public/                Favicons, social image, _redirects, _headers, robots.txt
 ```
 
