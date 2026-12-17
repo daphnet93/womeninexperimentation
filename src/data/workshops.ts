@@ -49,23 +49,6 @@ export const workshops: WorkshopInput[] = [
       'A way to decide how much autonomy an automated step has earned.',
     ],
 
-    agenda: [
-      { title: 'Welcome and a live poll' },
-      {
-        title: 'Scaling experimentation',
-        detail: 'How testing moved from a central data science team to the teams who build the features.',
-      },
-      {
-        title: 'Where AI agents fit',
-        detail: 'How agents change each stage of the experiment lifecycle, and which calls stay with people.',
-      },
-      {
-        title: 'Hands-on in small groups',
-        detail: "Review an agent's first pass on a fictional experiment, add context and design the quality gate it has to pass.",
-      },
-      { title: 'Your questions', detail: 'Open Q&A with Elektra.' },
-    ],
-
     whatToBring: [
       'A free ChatGPT or Claude account for the activity',
       'Your camera and mic on for the group work, if you can',
@@ -99,7 +82,7 @@ export const workshops: WorkshopInput[] = [
   },
 
   // ---------------------------------------------------------------------------
-  // Past workshops. Only the basics are needed: no agenda, partner or form.
+  // Past workshops. Only the basics are needed: no partner or form.
   // ---------------------------------------------------------------------------
   {
     slug: 'buy-in-up-to-c-level',
