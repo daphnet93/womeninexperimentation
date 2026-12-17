@@ -41,7 +41,7 @@ const initials = w.speaker.name
   .slice(0, 2)
   .join('');
 const duration = w.durationMinutes ? `${w.durationMinutes} minutes` : undefined;
-const hasPractical = w.agenda.length > 0 || Boolean(w.audience || w.format) || (!past && w.whatToBring.length > 0);
+const hasPractical = Boolean(w.audience || w.format) || (!past && w.whatToBring.length > 0);
 
 const jsonLd = draft
   ? undefined
@@ -251,25 +251,11 @@ const jsonLd = draft
     </div>
   </section>
 
-  <!-- AGENDA + PRACTICAL -->
+  <!-- PRACTICAL -->
   {
     hasPractical && (
       <section class="section practical-section">
         <div class="container practical-grid">
-          {w.agenda.length > 0 && (
-            <div>
-              <h2>Agenda</h2>
-              <ol class="agenda">
-                {w.agenda.map((a) => (
-                  <li>
-                    <h3>{a.title}</h3>
-                    {a.detail && <p>{a.detail}</p>}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-
           <div>
             {(w.audience || w.format) && (
               <>
@@ -653,65 +639,13 @@ const jsonLd = draft
   }
 
   /* Running order + practical -------------------------------------------------- */
-  .practical-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(2.5rem, 6vw, 5rem);
-    align-items: start;
+  /* One readable column, aligned with the sections above. */
+  .practical-grid > div {
+    max-width: 44rem;
   }
 
   .practical-grid h2 {
     font-size: clamp(1.6rem, 2.6vw, 2.1rem);
-  }
-
-  .agenda {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-  }
-
-  .agenda li {
-    position: relative;
-    padding: 0 0 1.5rem 3.25rem;
-    counter-increment: step;
-  }
-
-  /* Number in a circle, joined by a line to the next step. */
-  .agenda li::before {
-    content: counter(step);
-    position: absolute;
-    left: 0;
-    top: 0;
-    display: grid;
-    place-items: center;
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 50%;
-    background: var(--violet);
-    color: var(--white);
-    font-weight: 800;
-    font-size: 0.95rem;
-  }
-
-  .agenda li:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: calc(1.05rem - 1px);
-    top: 2.4rem;
-    bottom: 0.3rem;
-    width: 2px;
-    background: var(--line-strong);
-  }
-
-  .agenda h3 {
-    margin: 0.3rem 0 0.25rem;
-    font-size: 1.15rem;
-  }
-
-  .agenda p {
-    margin: 0;
-    color: var(--ink-soft);
   }
 
   .practical {
@@ -821,8 +755,7 @@ const jsonLd = draft
   /* Responsive ------------------------------------------------------------- */
   @media (max-width: 1000px) {
     .hero-grid,
-    .speaker-grid,
-    .practical-grid {
+    .speaker-grid {
       grid-template-columns: 1fr;
     }
 
