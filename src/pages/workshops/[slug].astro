@@ -41,13 +41,6 @@ const initials = w.speaker.name
   .slice(0, 2)
   .join('');
 const duration = w.durationMinutes ? `${w.durationMinutes} minutes` : undefined;
-/** Crowdcast's embeddable version of an event page, without its site navigation. */
-const crowdcastEmbed = (url: string) => {
-  const u = new URL(url);
-  u.searchParams.set('navlinks', 'false');
-  u.searchParams.set('embed', 'true');
-  return u.toString();
-};
 const hasPractical = Boolean(w.audience || w.format) || (!past && w.whatToBring.length > 0);
 
 const jsonLd = draft
@@ -182,19 +175,20 @@ const jsonLd = draft
         !past && (
           <div class="hero-form">
             {w.crowdcastUrl ? (
-              <div class="reg-embed card" id="register">
+              <div class="reg-cc card" id="register">
                 <h2>Save your free spot</h2>
-                <p>Sign up with your email below. Crowdcast, where the session runs, sends your join link before it starts.</p>
-                <iframe
-                  src={crowdcastEmbed(w.crowdcastUrl)}
-                  title={`Sign up for ${w.shortTitle} on Crowdcast`}
-                  loading="lazy"
-                  allow="autoplay; camera; microphone; display-capture; fullscreen"
-                  allowfullscreen
-                />
-                <p class="embed-alt">
-                  Form not loading? <a href={w.crowdcastUrl}>Sign up on the Crowdcast page</a>.
+                <p>
+                  Sign-up runs on Crowdcast, where the session takes place. It takes a minute: your email, then a few
+                  short questions.
                 </p>
+                <a class="btn btn-primary cc-btn" href={w.crowdcastUrl}>
+                  Sign up on Crowdcast <span class="arrow" aria-hidden="true">→</span>
+                </a>
+                <ul class="cc-points">
+                  <li>Free to attend</li>
+                  <li>Your join link arrives by email before it starts</li>
+                  {w.recordingNote && <li>Can't make it live? Sign up anyway to get the replay</li>}
+                </ul>
               </div>
             ) : (
               <WorkshopRegistration workshop={w} />
@@ -554,34 +548,54 @@ const jsonLd = draft
     color: var(--ink);
   }
 
-  /* Crowdcast sign-up, used instead of our own form when a workshop has a crowdcastUrl. */
-  .reg-embed {
-    padding: clamp(1.25rem, 3vw, 1.75rem);
+  /* Crowdcast sign-up card, used instead of our own form when a workshop has a crowdcastUrl. */
+  .reg-cc {
+    padding: clamp(1.5rem, 3vw, 2rem);
   }
 
-  .reg-embed h2 {
-    margin: 0 0 0.4rem;
-    font-size: 1.5rem;
+  .reg-cc h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.6rem;
   }
 
-  .reg-embed p {
+  .reg-cc p {
     margin: 0;
     color: var(--ink-soft);
   }
 
-  .reg-embed iframe {
-    display: block;
+  .cc-btn {
+    display: flex;
+    justify-content: center;
     width: 100%;
-    /* Tall enough to show Crowdcast's email field and button without scrolling inside the frame. */
-    height: 820px;
-    margin: 1rem 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--paper-2);
+    margin: 1.4rem 0 1.25rem;
   }
 
-  .reg-embed .embed-alt {
-    font-size: 0.9rem;
+  .cc-points {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 1.1rem 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+    font-size: 0.95rem;
+  }
+
+  .cc-points li {
+    position: relative;
+    padding-left: 1.6rem;
+  }
+
+  /* Tick drawn in CSS, so screen readers only hear the text. */
+  .cc-points li::before {
+    content: '';
+    position: absolute;
+    left: 0.2rem;
+    top: 0.3rem;
+    width: 0.4rem;
+    height: 0.75rem;
+    border-right: 2.5px solid #166534;
+    border-bottom: 2.5px solid #166534;
+    transform: rotate(45deg);
   }
 
   /* About + takeaways ------------------------------------------------------- */

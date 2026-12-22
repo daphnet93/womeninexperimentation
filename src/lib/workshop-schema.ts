@@ -51,8 +51,8 @@ export const workshopSchema = z
     consentText: z.string().min(1).optional(),
     recordingNote: z.string().min(1).optional(),
     /**
-     * Crowdcast event link (https://www.crowdcast.io/c/...). When set, the page shows Crowdcast's own sign-up
-     * in place of the registration form, and the session runs on Crowdcast instead of Zoom.
+     * Crowdcast event link (https://www.crowdcast.io/c/...). When set, the page shows
+     * a button to Crowdcast's sign-up in place of the registration form, and the session runs on Crowdcast instead of Zoom.
      */
     crowdcastUrl: z.url().startsWith('https://www.crowdcast.io/').optional(),
     zoomType: z.enum(['meeting', 'webinar']).optional(),
