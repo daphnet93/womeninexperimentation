@@ -14,6 +14,7 @@ import {
   updatedLabel,
 } from '../lib/speakers';
 import { links, speakerFormHref } from '../config';
+import { regions, regionsOf } from '../lib/regions';
 
 const expertise = usedOptions('expertise');
 const industries = usedOptions('industries');
@@ -22,6 +23,20 @@ const levels = usedOptions('levels');
 const availability = usedOptions('availability');
 const languages = valuesOf('languages');
 const countries = valuesOf('country');
+const countBy = (test: (s: (typeof speakers)[number]) => boolean) => speakers.filter(test).length;
+// Regions that have speakers, then the countries grouped under their first region (or "Other").
+const regionCounts = regions
+  .map((r) => [r, countBy((s) => regionsOf(s.country).includes(r))] as const)
+  .filter(([, n]) => n > 0);
+const countryGroups = [...regions, 'Other']
+  .map((group) => [
+    group,
+    countries
+      .filter((c) => (regionsOf(c)[0] ?? 'Other') === group)
+      .sort((a, b) => a.localeCompare(b))
+      .map((c) => [c, countBy((s) => s.country === c)] as const),
+  ] as const)
+  .filter(([, list]) => list.length > 0);
 const updatedCount = speakers.filter((s) => !s.older).length;
 
 const join = (values: string[]) => values.join('|');
@@ -126,15 +141,30 @@ const searchText = (s: (typeof speakers)[number]) =>
                 </select>
               </div>
 
-              <div class="field">
-                <label for="f-country">Based in</label>
-                <select id="f-country" name="country">
-                  <option value="">Anywhere</option>
-                  {countries.map((o) => (
-                    <option value={o}>{o}</option>
+              <fieldset aria-describedby="place-hint">
+                <legend>Based in</legend>
+                <p class="hint" id="place-hint">Tick regions, countries or both.</p>
+                {regionCounts.map(([r, n], i) => (
+                  <label class="check" for={`f-reg-${i}`}>
+                    <input id={`f-reg-${i}`} type="checkbox" name="region" value={r} />
+                    {r} ({n})
+                  </label>
+                ))}
+                <details class="countries" data-country-details>
+                  <summary>Choose countries</summary>
+                  {countryGroups.map(([group, list], g) => (
+                    <fieldset class="country-group">
+                      <legend>{group}</legend>
+                      {list.map(([c, n], i) => (
+                        <label class="check" for={`f-cty-${g}-${i}`}>
+                          <input id={`f-cty-${g}-${i}`} type="checkbox" name="country" value={c} />
+                          {c} ({n})
+                        </label>
+                      ))}
+                    </fieldset>
                   ))}
-                </select>
-              </div>
+                </details>
+              </fieldset>
 
               <label class="check updated-only" for="f-updated">
                 <input id="f-updated" type="checkbox" name="updated" value="1" />
@@ -160,6 +190,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                   data-industries={join(s.industries)}
                   data-languages={join(s.languages)}
                   data-country={s.country}
+                  data-regions={join(regionsOf(s.country))}
                   data-updated={s.older ? '0' : '1'}
                   data-search={searchText(s)}
                 >
@@ -223,13 +254,14 @@ const searchText = (s: (typeof speakers)[number]) =>
   const count = document.querySelector<HTMLElement>('[data-count]');
   const empty = document.querySelector<HTMLElement>('[data-empty]');
   const details = document.querySelector<HTMLDetailsElement>('[data-filter-details]');
+  const countryDetails = document.querySelector<HTMLDetailsElement>('[data-country-details]');
 
   if (form && count && empty) {
     // On small screens the filters start folded away so the list is visible first.
     if (details && window.matchMedia('(max-width: 960px)').matches) details.open = false;
 
     const multi = ['expertise', 'formats', 'levels', 'availability'];
-    const single = ['industries', 'languages', 'country'];
+    const single = ['industries', 'languages'];
 
     const apply = () => {
       const data = new FormData(form);
@@ -240,6 +272,9 @@ const searchText = (s: (typeof speakers)[number]) =>
       const chosen = Object.fromEntries(multi.map((k) => [k, data.getAll(k).map(String)]));
       const picked = Object.fromEntries(single.map((k) => [k, String(data.get(k) ?? '')]));
       const updatedOnly = data.get('updated') === '1';
+      // Regions and countries add up: "Europe" plus "United States" shows speakers in either.
+      const placeRegions = data.getAll('region').map(String);
+      const placeCountries = data.getAll('country').map(String);
 
       let shown = 0;
       for (const item of items) {
@@ -248,6 +283,9 @@ const searchText = (s: (typeof speakers)[number]) =>
           words.every((w) => (item.dataset.search ?? '').includes(w)) &&
           multi.every((k) => chosen[k].length === 0 || chosen[k].some((v) => has(k).includes(v))) &&
           single.every((k) => !picked[k] || has(k).includes(picked[k])) &&
+          ((placeRegions.length === 0 && placeCountries.length === 0) ||
+            placeRegions.some((r) => has('regions').includes(r)) ||
+            placeCountries.includes(item.dataset.country ?? '')) &&
           (!updatedOnly || item.dataset.updated === '1');
         item.hidden = !ok;
         if (ok) shown++;
@@ -262,6 +300,8 @@ const searchText = (s: (typeof speakers)[number]) =>
       if (q) params.set('q', q);
       for (const k of multi) for (const v of chosen[k]) params.append(k, v);
       for (const k of single) if (picked[k]) params.set(k, picked[k]);
+      for (const r of placeRegions) params.append('region', r);
+      for (const c of placeCountries) params.append('country', c);
       if (updatedOnly) params.set('updated', '1');
       const query = params.toString();
       history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
@@ -280,6 +320,7 @@ const searchText = (s: (typeof speakers)[number]) =>
       }
     }
     if (params.size > 0 && details) details.open = true;
+    if (params.has('country') && countryDetails) countryDetails.open = true;
 
     form.addEventListener('input', apply);
     form.addEventListener('change', apply);
@@ -366,7 +407,7 @@ const searchText = (s: (typeof speakers)[number]) =>
     color: var(--ink-soft);
   }
 
-  .filter-more summary {
+  .filter-more > summary {
     display: none;
   }
 
@@ -387,6 +428,57 @@ const searchText = (s: (typeof speakers)[number]) =>
   legend {
     margin-bottom: 0.4rem;
     padding: 0;
+  }
+
+  /* Based in: regions first, the full country list folded away below them. */
+  #place-hint {
+    margin-bottom: 0.3rem;
+  }
+
+  .countries {
+    margin-top: 0.4rem;
+  }
+
+  .countries > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    font-size: 0.93rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .countries > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .countries > summary::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+  }
+
+  .countries[open] > summary::before {
+    transform: rotate(45deg);
+  }
+
+  .country-group {
+    margin: 0.5rem 0 0.75rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--line);
+  }
+
+  .country-group legend {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
   }
 
   .check {
@@ -586,7 +678,7 @@ const searchText = (s: (typeof speakers)[number]) =>
       max-height: none;
     }
 
-    .filter-more summary {
+    .filter-more > summary {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -599,12 +691,12 @@ const searchText = (s: (typeof speakers)[number]) =>
       list-style: none;
     }
 
-    .filter-more summary::-webkit-details-marker {
+    .filter-more > summary::-webkit-details-marker {
       display: none;
     }
 
     /* Chevron so it is clear the row opens and closes. */
-    .filter-more summary::after {
+    .filter-more > summary::after {
       content: '';
       width: 0.55rem;
       height: 0.55rem;
@@ -614,11 +706,11 @@ const searchText = (s: (typeof speakers)[number]) =>
       transform: rotate(45deg);
     }
 
-    .filter-more[open] summary {
+    .filter-more[open] > summary {
       margin-bottom: 0.25rem;
     }
 
-    .filter-more[open] summary::after {
+    .filter-more[open] > summary::after {
       margin: 0.2rem 0 0;
       transform: rotate(-135deg);
     }
