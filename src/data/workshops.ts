@@ -76,9 +76,8 @@ export const workshops: WorkshopInput[] = [
 
     recordingNote: "This session is recorded. The replay goes to everyone who registers, so sign up even if you can't make it live.",
 
-    // Zoom: fill these in once the Zoom session exists ('meeting' or 'webinar', and its ID).
-    // zoomType: 'meeting',
-    // zoomId: '',
+    // Sign-up and the live session both run on Crowdcast.
+    crowdcastUrl: 'https://www.crowdcast.io/c/zd0ykt4euu6t',
   },
 
   // ---------------------------------------------------------------------------

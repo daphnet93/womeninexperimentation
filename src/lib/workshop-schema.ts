@@ -50,6 +50,11 @@ export const workshopSchema = z
     /** The partner opt-in text next to the checkbox. Needed when the workshop has a partner and is open. */
     consentText: z.string().min(1).optional(),
     recordingNote: z.string().min(1).optional(),
+    /**
+     * Crowdcast event link (https://www.crowdcast.io/c/...). When set, the page shows Crowdcast's own sign-up
+     * in place of the registration form, and the session runs on Crowdcast instead of Zoom.
+     */
+    crowdcastUrl: z.url().startsWith('https://www.crowdcast.io/').optional(),
     zoomType: z.enum(['meeting', 'webinar']).optional(),
     zoomId: z.string().regex(/^\d*$/, 'Zoom IDs are numbers only, without spaces').optional(),
   })

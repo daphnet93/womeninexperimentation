@@ -41,6 +41,13 @@ const initials = w.speaker.name
   .slice(0, 2)
   .join('');
 const duration = w.durationMinutes ? `${w.durationMinutes} minutes` : undefined;
+/** Crowdcast's embeddable version of an event page, without its site navigation. */
+const crowdcastEmbed = (url: string) => {
+  const u = new URL(url);
+  u.searchParams.set('navlinks', 'false');
+  u.searchParams.set('embed', 'true');
+  return u.toString();
+};
 const hasPractical = Boolean(w.audience || w.format) || (!past && w.whatToBring.length > 0);
 
 const jsonLd = draft
@@ -143,7 +150,7 @@ const jsonLd = draft
               <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 7h12v10H3zM15 11l6-3v8l-6-3" />
             </svg>
             <span>
-              <strong>Online on Zoom</strong>
+              <strong>{w.crowdcastUrl ? 'Online on Crowdcast' : 'Online on Zoom'}</strong>
               {!past && <span class="sub">Your personal join link arrives by email</span>}
             </span>
           </li>
@@ -174,7 +181,24 @@ const jsonLd = draft
       {
         !past && (
           <div class="hero-form">
-            <WorkshopRegistration workshop={w} />
+            {w.crowdcastUrl ? (
+              <div class="reg-embed card" id="register">
+                <h2>Save your free spot</h2>
+                <p>Sign up with your email below. Crowdcast, where the session runs, sends your join link before it starts.</p>
+                <iframe
+                  src={crowdcastEmbed(w.crowdcastUrl)}
+                  title={`Sign up for ${w.shortTitle} on Crowdcast`}
+                  loading="lazy"
+                  allow="autoplay; camera; microphone; display-capture; fullscreen"
+                  allowfullscreen
+                />
+                <p class="embed-alt">
+                  Form not loading? <a href={w.crowdcastUrl}>Sign up on the Crowdcast page</a>.
+                </p>
+              </div>
+            ) : (
+              <WorkshopRegistration workshop={w} />
+            )}
           </div>
         )
       }
@@ -528,6 +552,36 @@ const jsonLd = draft
 
   .hero-form {
     color: var(--ink);
+  }
+
+  /* Crowdcast sign-up, used instead of our own form when a workshop has a crowdcastUrl. */
+  .reg-embed {
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+  }
+
+  .reg-embed h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.5rem;
+  }
+
+  .reg-embed p {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .reg-embed iframe {
+    display: block;
+    width: 100%;
+    /* Tall enough to show Crowdcast's email field and button without scrolling inside the frame. */
+    height: 820px;
+    margin: 1rem 0 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--paper-2);
+  }
+
+  .reg-embed .embed-alt {
+    font-size: 0.9rem;
   }
 
   /* About + takeaways ------------------------------------------------------- */
