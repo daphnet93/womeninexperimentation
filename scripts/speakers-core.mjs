@@ -183,10 +183,10 @@ const cell = (row, i) => (i >= 0 ? row[i] ?? '' : '');
 // --- Building the list --------------------------------------------------------------------
 
 /**
- * @param {{ form: string[][], older?: string[][], hidden?: string[][] }} sheets Raw values of each tab, header row first.
- * @returns {{ speakers: object[], photos: { slug: string, driveId: string }[], skipped: string[] }}
+ * @param {{ form: string[][], older?: string[][], hidden?: string[][], videos?: string[][] }} sheets Raw values of each tab, header row first.
+ * @returns {{ speakers: object[], photos: { slug: string, driveId: string }[], skipped: string[], unmatchedVideos: number }}
  */
-export function buildSpeakers({ form, older = [], hidden = [] }) {
+export function buildSpeakers({ form, older = [], hidden = [], videos = [] }) {
   const skipped = [];
 
   // People listed on the Hidden tab, by LinkedIn or name.
@@ -324,6 +324,7 @@ export function buildSpeakers({ form, older = [], hidden = [] }) {
       levels: splitChoices(cell(row, col.levels), OPTIONS.levels).found,
       formats: splitChoices(cell(row, col.formats), OPTIONS.formats).found,
       recording: webUrl(cell(row, col.recording)),
+      videos: [],
       updated: updated || undefined,
       older: false,
     });
@@ -379,12 +380,40 @@ export function buildSpeakers({ form, older = [], hidden = [] }) {
       levels: [],
       formats: [],
       recording: undefined,
+      videos: [],
       updated: undefined,
       older: true,
     });
   }
 
-  // Updated profiles first, then older ones; alphabetical within each.
+  // Talk videos from the Videos tab (for example recordings of WiE events), matched by LinkedIn or name.
+  const v = table(videos);
+  const vLi = v.find('linkedin');
+  const vName = v.find('full name') >= 0 ? v.find('full name') : v.find('name');
+  const vUrl = v.find('video') >= 0 ? v.find('video') : v.find('url');
+  const vTitle = v.find('title');
+  const byKey = new Map();
+  for (const sp of speakers) {
+    const li = linkedinKey(sp.linkedin ?? '');
+    if (li) byKey.set(`li:${li}`, sp);
+    byKey.set(`nm:${nameKey(sp.name)}`, sp);
+  }
+  let unmatchedVideos = 0;
+  for (const row of v.rows) {
+    const url = webUrl(cell(row, vUrl));
+    if (!url) continue;
+    const li = linkedinKey(cell(row, vLi));
+    const nm = nameKey(cell(row, vName));
+    const sp = (li && byKey.get(`li:${li}`)) || (nm && byKey.get(`nm:${nm}`));
+    if (!sp) {
+      unmatchedVideos++;
+      continue;
+    }
+    if (url !== sp.recording && !sp.videos.some((x) => x.url === url)) {
+      sp.videos.push({ url, title: clean(cell(row, vTitle)) });
+    }
+  }
+
   // Most recently updated first; older profiles (never updated) at the end, by name.
   speakers.sort(
     (a, b) =>
@@ -392,5 +421,5 @@ export function buildSpeakers({ form, older = [], hidden = [] }) {
       (b.updated ?? '').localeCompare(a.updated ?? '') ||
       a.name.localeCompare(b.name, 'en'),
   );
-  return { speakers, photos, skipped };
+  return { speakers, photos, skipped, unmatchedVideos };
 }

@@ -13,6 +13,7 @@ import {
   shortFormat,
   updatedLabel,
   speakerStage,
+  talkVideos,
   cardFacts,
   placeLine,
   firstName,
@@ -46,6 +47,7 @@ const countryGroups = [...regions, 'Other']
   ] as const)
   .filter(([, list]) => list.length > 0);
 const updatedCount = speakers.filter((s) => !s.older).length;
+const videoCount = speakers.filter((s) => talkVideos(s).length > 0).length;
 const stageCount = (stage: 'new' | 'spoken') => speakers.filter((s) => speakerStage(s).includes(stage)).length;
 
 const join = (values: string[]) => values.join('|');
@@ -189,6 +191,13 @@ const searchText = (s: (typeof speakers)[number]) =>
                 </details>
               </fieldset>
 
+              {videoCount > 0 && (
+                <label class="check updated-only" for="f-video">
+                  <input id="f-video" type="checkbox" name="video" value="1" />
+                  <span class="opt">Only speakers with a talk video (<span data-n>{videoCount}</span>)</span>
+                </label>
+              )}
+
               <label class="check updated-only" for="f-updated">
                 <input id="f-updated" type="checkbox" name="updated" value="1" />
                 <span class="opt">Only up-to-date profiles (<span data-n>{updatedCount}</span>)</span>
@@ -215,6 +224,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                   data-regions={join(regionsOf(s.country))}
                   data-updated={s.older ? '0' : '1'}
                   data-stage={join(speakerStage(s))}
+                  data-video={talkVideos(s).length > 0 ? '1' : '0'}
                   data-search={searchText(s)}
                 >
                   <article class:list={['speaker', { older: s.older }]}>
@@ -336,6 +346,19 @@ const searchText = (s: (typeof speakers)[number]) =>
                     <p>{s.recentTalks}</p>
                   </>
                 )}
+                {talkVideos(s).length > 0 && (
+                  <>
+                    <h3>See {firstName(s)} speak</h3>
+                    {talkVideos(s).map((v) => (
+                      <p>
+                        <a href={v.url} target="_blank" rel="noopener">
+                          {v.label}
+                          <span class="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      </p>
+                    ))}
+                  </>
+                )}
               </template>
             ))}
 
@@ -393,6 +416,7 @@ const searchText = (s: (typeof speakers)[number]) =>
       const chosen = Object.fromEntries(multi.map((k) => [k, data.getAll(k).map(String)]));
       const picked = Object.fromEntries(single.map((k) => [k, String(data.get(k) ?? '')]));
       const updatedOnly = data.get('updated') === '1';
+      const videoOnly = data.get('video') === '1';
       // Regions and countries add up: "Europe" plus "United States" shows speakers in either.
       const placeRegions = data.getAll('region').map(String);
       const placeCountries = data.getAll('country').map(String);
@@ -409,6 +433,7 @@ const searchText = (s: (typeof speakers)[number]) =>
             placeCountries.includes(item.dataset.country ?? ''),
           stage: !stage || has('stage').includes(stage),
           updated: !updatedOnly || item.dataset.updated === '1',
+          video: !videoOnly || item.dataset.video === '1',
         };
         for (const k of multi) tests[k] = chosen[k].length === 0 || chosen[k].some((v) => has(k).includes(v));
         for (const k of single) tests[k] = !picked[k] || has(k).includes(picked[k]);
@@ -422,6 +447,7 @@ const searchText = (s: (typeof speakers)[number]) =>
         if (input.name === 'country') return ['place', (item) => item.dataset.country === v];
         if (input.name === 'stage') return ['stage', (_, has) => !v || has('stage').includes(v)];
         if (input.name === 'updated') return ['updated', (item) => item.dataset.updated === '1'];
+        if (input.name === 'video') return ['video', (item) => item.dataset.video === '1'];
         return [input.name, (_, has) => has(input.name).includes(v)];
       };
       const counters = [...form.querySelectorAll<HTMLInputElement>('input[type="checkbox"], input[type="radio"]')]
@@ -471,6 +497,7 @@ const searchText = (s: (typeof speakers)[number]) =>
       for (const r of placeRegions) params.append('region', r);
       for (const c of placeCountries) params.append('country', c);
       if (stage) params.set('stage', stage);
+      if (videoOnly) params.set('video', '1');
       if (updatedOnly) params.set('updated', '1');
       const query = params.toString();
       history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
@@ -706,6 +733,11 @@ const searchText = (s: (typeof speakers)[number]) =>
   .updated-only {
     padding-top: 0.9rem;
     border-top: 1px solid var(--line);
+  }
+
+  .updated-only + .updated-only {
+    padding-top: 0.2rem;
+    border-top: 0;
   }
 
   .reset {

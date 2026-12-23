@@ -103,17 +103,20 @@ expertise, industries, formats, audience levels, talks and a recording link. Wha
 ethnicity and the other diversity answers, accessibility needs and contact preference. Event organisers contact
 speakers through LinkedIn or their website.
 
-The Sheet has three tabs:
+The Sheet has these tabs:
 
 | Tab                   | What it is for                                                                                       |
 | --------------------- | ---------------------------------------------------------------------------------------------------- |
 | `Form Responses 1`    | Filled in by the Google Form. Don't rename it or its column headings.                                 |
 | `Older profiles`      | Speakers from the original list who haven't filled in the new form. Shown with "Older profile, may be out of date" and left out of search engines. When one of them fills in the form, the form answer wins automatically. |
 | `Hidden`              | Anyone who should not appear. Columns `Full name` and `LinkedIn (URL)`; fill in either.                |
+| `Videos` (optional)   | Extra talk videos, for example recordings of WiE events. Columns `Full name`, `LinkedIn (URL)`, `Video (URL)` and `Title` (optional). One row per video; a speaker can have several. Rows that match nobody on the list are skipped. |
 
 Things to know:
 
 - Only answers that gave consent to publish are shown.
+- Anyone who answered "Man" for gender or "he/him" as pronouns is left out: the list is for women and non-binary speakers.
+- Website links that are clearly dead (domain gone, page not found, broken certificate) are hidden at each build.
 - If someone sends the form twice (same LinkedIn or same name), only the newest answer is used.
 - Speakers can change their answers through the "Edit your response" link in their confirmation email. This needs
   **Settings → Responses → Allow response editing** switched on in the Google Form.

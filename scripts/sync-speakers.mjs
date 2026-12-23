@@ -25,6 +25,7 @@ const TABS = {
   form: process.env.SPEAKERS_FORM_TAB || 'Form Responses 1',
   older: process.env.SPEAKERS_OLDER_TAB || 'Older profiles',
   hidden: process.env.SPEAKERS_HIDDEN_TAB || 'Hidden',
+  videos: process.env.SPEAKERS_VIDEOS_TAB || 'Videos',
 };
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets.readonly', 'https://www.googleapis.com/auth/drive.readonly'];
@@ -62,7 +63,7 @@ async function accessToken(key) {
   return (await res.json()).access_token;
 }
 
-/** Reads every value of one tab. A tab that doesn't exist gives an empty list (Older profiles and Hidden are optional). */
+/** Reads every value of one tab. A tab that doesn't exist gives an empty list (Older profiles, Hidden and Videos are optional). */
 async function readTab(token, sheetId, tab, { required = false } = {}) {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(`'${tab}'`)}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
@@ -109,13 +110,18 @@ async function main() {
   console.log('Speaker list: reading the Google Sheet...');
   const key = JSON.parse(keyJson);
   const token = await accessToken(key);
-  const [form, older, hidden] = await Promise.all([
+  const [form, older, hidden, videos] = await Promise.all([
     readTab(token, sheetId, TABS.form, { required: true }),
     readTab(token, sheetId, TABS.older),
     readTab(token, sheetId, TABS.hidden),
+    readTab(token, sheetId, TABS.videos),
   ]);
 
-  const { speakers, photos, skipped } = buildSpeakers({ form, older, hidden });
+  const { speakers, photos, skipped, unmatchedVideos } = buildSpeakers({ form, older, hidden, videos });
+  const videoCount = speakers.reduce((n, s) => n + s.videos.length, 0);
+  if (videos.length > 1) {
+    console.log(`  Videos tab: ${videoCount} videos added${unmatchedVideos ? `, ${unmatchedVideos} rows matched nobody on the list` : ''}.`);
+  }
   // Counts only: build logs of a public repository are public, so never print who was left out.
   if (skipped.length) {
     const hiddenCount = skipped.filter((s) => s.endsWith('(on the Hidden tab)')).length;

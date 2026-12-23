@@ -31,6 +31,8 @@ export interface Speaker {
   levels: string[];
   formats: string[];
   recording?: string;
+  /** Extra talk videos from the Videos tab of the Sheet, for example recordings of WiE events. */
+  videos?: { url: string; title: string }[];
   /** Date of the speaker's latest form response, YYYY-MM-DD. Missing for older profiles. */
   updated?: string;
   /** From the original list: the speaker hasn't filled in the new form yet. */
@@ -117,6 +119,8 @@ export function cardFacts(s: Speaker): string[] {
   const onsite = s.availability.includes('Onsite');
   const remote = s.availability.includes('Remote');
   if (onsite || remote) facts.push(onsite && remote ? 'On site and remote' : onsite ? 'On site' : 'Remote only');
+  const videos = talkVideos(s).length;
+  if (videos > 0) facts.push(videos === 1 ? 'Talk video on profile' : `${videos} talk videos on profile`);
   return facts;
 }
 
@@ -139,4 +143,12 @@ export function speakerDetails(s: Speaker): [string, string][] {
     ['Largest audience', s.largestAudience && formatAudience(s.largestAudience)],
   ];
   return details.filter((d) => Boolean(d[1]));
+}
+
+/** Every talk video of a speaker: the one from their form answer first, then any from the Videos tab. */
+export function talkVideos(s: Speaker): { url: string; label: string }[] {
+  const first = firstName(s);
+  const list = s.recording ? [{ url: s.recording, label: `Watch a talk by ${first}` }] : [];
+  for (const v of s.videos ?? []) list.push({ url: v.url, label: v.title || `Watch a talk by ${first}` });
+  return list;
 }

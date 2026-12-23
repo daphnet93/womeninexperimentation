@@ -16,6 +16,7 @@ import {
   firstName,
   paragraphs,
   speakerDetails,
+  talkVideos,
 } from '../../lib/speakers';
 import { speakerFormHref } from '../../config';
 
@@ -132,13 +133,18 @@ const description = [role, s.country].filter(Boolean).join(', ');
         }
 
         {
-          s.recording && (
-            <p>
-              <a class="recording" href={s.recording} target="_blank" rel="noopener">
-                Watch a talk by {first}
-                <span class="sr-only">(opens in a new tab)</span>
-              </a>
-            </p>
+          talkVideos(s).length > 0 && (
+            <>
+              <h2>See {first} speak</h2>
+              {talkVideos(s).map((v) => (
+                <p>
+                  <a class="recording" href={v.url} target="_blank" rel="noopener">
+                    {v.label}
+                    <span class="sr-only">(opens in a new tab)</span>
+                  </a>
+                </p>
+              ))}
+            </>
           )
         }
       </div>
