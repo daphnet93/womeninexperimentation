@@ -47,6 +47,8 @@ const countryGroups = [...regions, 'Other']
   .filter(([, list]) => list.length > 0);
 const updatedCount = speakers.filter((s) => !s.older).length;
 const years = yearsOptions().map((y) => [y, speakers.filter((s) => s.years === y).length] as const);
+const noYearsCount = speakers.filter((s) => !s.years).length;
+const noAudienceCount = speakers.filter((s) => audienceSize(s) === undefined).length;
 
 const join = (values: string[]) => values.join('|');
 const searchText = (s: (typeof speakers)[number]) =>
@@ -190,7 +192,6 @@ const searchText = (s: (typeof speakers)[number]) =>
                   step="1"
                   value="0"
                   aria-valuetext={audienceSteps[0].label}
-                  aria-describedby="audience-hint"
                   data-steps={JSON.stringify(audienceSteps)}
                 />
                 <div class="range-ticks" aria-hidden="true">
@@ -199,7 +200,12 @@ const searchText = (s: (typeof speakers)[number]) =>
                     <span>{a.min.toLocaleString('en-GB')}+</span>
                   ))}
                 </div>
-                <p class="hint" id="audience-hint">Profiles without an audience size are hidden once you move this.</p>
+                {noAudienceCount > 0 && (
+                  <label class="check" for="f-aud-none">
+                    <input id="f-aud-none" type="checkbox" name="noaudience" value="1" />
+                    Also show profiles without an audience size ({noAudienceCount})
+                  </label>
+                )}
 
                 {years.length > 0 && (
                   <fieldset class="sub-fieldset">
@@ -210,6 +216,12 @@ const searchText = (s: (typeof speakers)[number]) =>
                         {y} years ({n})
                       </label>
                     ))}
+                    {noYearsCount > 0 && (
+                      <label class="check" for="f-yrs-none">
+                        <input id="f-yrs-none" type="checkbox" name="years" value="none" />
+                        Not given ({noYearsCount})
+                      </label>
+                    )}
                   </fieldset>
                 )}
               </fieldset>
@@ -241,7 +253,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                   data-regions={join(regionsOf(s.country))}
                   data-updated={s.older ? '0' : '1'}
                   data-audience={audienceSize(s) ?? ''}
-                  data-years={s.years}
+                  data-years={s.years || 'none'}
                   data-search={searchText(s)}
                 >
                   <article class:list={['speaker', { older: s.older }]}>
@@ -428,6 +440,7 @@ const searchText = (s: (typeof speakers)[number]) =>
       const placeCountries = data.getAll('country').map(String);
       const step = Number(data.get('audience') ?? 0) || 0;
       const minAudience = audienceSteps[step]?.min ?? 0;
+      const keepNoAudience = data.get('noaudience') === '1';
       // Say the chosen step in words, on screen and to screen readers.
       if (audience && audienceValue) {
         audienceValue.textContent = audienceSteps[step]?.label ?? '';
@@ -444,7 +457,10 @@ const searchText = (s: (typeof speakers)[number]) =>
           ((placeRegions.length === 0 && placeCountries.length === 0) ||
             placeRegions.some((r) => has('regions').includes(r)) ||
             placeCountries.includes(item.dataset.country ?? '')) &&
-          (step === 0 || (item.dataset.audience !== '' && Number(item.dataset.audience) >= minAudience)) &&
+          (step === 0 ||
+            (item.dataset.audience === ''
+              ? keepNoAudience
+              : Number(item.dataset.audience) >= minAudience)) &&
           (!updatedOnly || item.dataset.updated === '1');
         item.hidden = !ok;
         if (ok) shown++;
@@ -462,6 +478,7 @@ const searchText = (s: (typeof speakers)[number]) =>
       for (const r of placeRegions) params.append('region', r);
       for (const c of placeCountries) params.append('country', c);
       if (step > 0) params.set('audience', String(step));
+      if (keepNoAudience) params.set('noaudience', '1');
       if (updatedOnly) params.set('updated', '1');
       const query = params.toString();
       history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
