@@ -131,7 +131,7 @@ export const paragraphs = (text: string) => text.split(/\n\n/).filter(Boolean);
 export function speakerDetails(s: Speaker): [string, string][] {
   const details: [string, string][] = [
     ['Formats', s.formats.join(', ')],
-    ['Audience level', s.levels.join(', ')],
+    ['Best for audiences who are', s.levels.join(', ')],
     ['Industries', [...s.industries, ...s.otherIndustries].join(', ')],
     ['Languages', s.languages.join(', ')],
     ['Can speak', s.availability.map((a) => (a === 'Onsite' ? 'On site' : a)).join(' and ')],
