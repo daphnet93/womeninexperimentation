@@ -28,10 +28,12 @@ const expertise = usedOptions('expertise');
 const industries = usedOptions('industries');
 const formats = usedOptions('formats');
 const levels = usedOptions('levels');
-const availability = usedOptions('availability');
 const languages = valuesOf('languages');
 const countries = valuesOf('country');
 const countBy = (test: (s: (typeof speakers)[number]) => boolean) => speakers.filter(test).length;
+// Starting numbers for options; the script keeps them in step with the other filters.
+const countOf = (key: 'expertise' | 'formats' | 'levels' | 'industries' | 'languages', value: string) =>
+  countBy((s) => s[key].includes(value));
 // Regions that have speakers, then the countries grouped under their first region (or "Other").
 const regionCounts = regions
   .map((r) => [r, countBy((s) => regionsOf(s.country).includes(r))] as const)
@@ -97,7 +99,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                 {expertise.map((o, i) => (
                   <label class="check" for={`f-exp-${i}`}>
                     <input id={`f-exp-${i}`} type="checkbox" name="expertise" value={o} />
-                    {o}
+                    <span class="opt">{o} (<span data-n>{countOf('expertise', o)}</span>)</span>
                   </label>
                 ))}
               </fieldset>
@@ -107,7 +109,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                 {formats.map((o, i) => (
                   <label class="check" for={`f-fmt-${i}`}>
                     <input id={`f-fmt-${i}`} type="checkbox" name="formats" value={o} />
-                    {o}
+                    <span class="opt">{o} (<span data-n>{countOf('formats', o)}</span>)</span>
                   </label>
                 ))}
               </fieldset>
@@ -117,17 +119,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                 {levels.map((o, i) => (
                   <label class="check" for={`f-lvl-${i}`}>
                     <input id={`f-lvl-${i}`} type="checkbox" name="levels" value={o} />
-                    {o}
-                  </label>
-                ))}
-              </fieldset>
-
-              <fieldset>
-                <legend>Can speak</legend>
-                {availability.map((o, i) => (
-                  <label class="check" for={`f-av-${i}`}>
-                    <input id={`f-av-${i}`} type="checkbox" name="availability" value={o} />
-                    {o === 'Onsite' ? 'On site' : o}
+                    <span class="opt">{o} (<span data-n>{countOf('levels', o)}</span>)</span>
                   </label>
                 ))}
               </fieldset>
@@ -137,7 +129,9 @@ const searchText = (s: (typeof speakers)[number]) =>
                 <select id="f-industry" name="industries">
                   <option value="">Any industry</option>
                   {industries.map((o) => (
-                    <option value={o}>{o}</option>
+                    <option value={o} data-label={o}>
+                      {o} ({countOf('industries', o)})
+                    </option>
                   ))}
                 </select>
               </div>
@@ -147,7 +141,9 @@ const searchText = (s: (typeof speakers)[number]) =>
                 <select id="f-language" name="languages">
                   <option value="">Any language</option>
                   {languages.map((o) => (
-                    <option value={o}>{o}</option>
+                    <option value={o} data-label={o}>
+                      {o} ({countOf('languages', o)})
+                    </option>
                   ))}
                 </select>
               </div>
@@ -158,7 +154,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                 {regionCounts.map(([r, n], i) => (
                   <label class="check" for={`f-reg-${i}`}>
                     <input id={`f-reg-${i}`} type="checkbox" name="region" value={r} />
-                    {r} (<span data-n>{n}</span>)
+                    <span class="opt">{r} (<span data-n>{n}</span>)</span>
                   </label>
                 ))}
                 <details class="countries" data-country-details>
@@ -169,7 +165,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                       {list.map(([c, n], i) => (
                         <label class="check" for={`f-cty-${g}-${i}`}>
                           <input id={`f-cty-${g}-${i}`} type="checkbox" name="country" value={c} />
-                          {c} (<span data-n>{n}</span>)
+                          <span class="opt">{c} (<span data-n>{n}</span>)</span>
                         </label>
                       ))}
                     </fieldset>
@@ -203,7 +199,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                 {noAudienceCount > 0 && (
                   <label class="check" for="f-aud-none">
                     <input id="f-aud-none" type="checkbox" name="noaudience" value="1" />
-                    Also show profiles without an audience size (<span data-n>{noAudienceCount}</span>)
+                    <span class="opt">Also show profiles without an audience size (<span data-n>{noAudienceCount}</span>)</span>
                   </label>
                 )}
 
@@ -213,13 +209,13 @@ const searchText = (s: (typeof speakers)[number]) =>
                     {years.map(([y, n], i) => (
                       <label class="check" for={`f-yrs-${i}`}>
                         <input id={`f-yrs-${i}`} type="checkbox" name="years" value={y} />
-                        {y} years (<span data-n>{n}</span>)
+                        <span class="opt">{y} years (<span data-n>{n}</span>)</span>
                       </label>
                     ))}
                     {noYearsCount > 0 && (
                       <label class="check" for="f-yrs-none">
                         <input id="f-yrs-none" type="checkbox" name="years" value="none" />
-                        Not given (<span data-n>{noYearsCount}</span>)
+                        <span class="opt">Not given (<span data-n>{noYearsCount}</span>)</span>
                       </label>
                     )}
                   </fieldset>
@@ -228,7 +224,7 @@ const searchText = (s: (typeof speakers)[number]) =>
 
               <label class="check updated-only" for="f-updated">
                 <input id="f-updated" type="checkbox" name="updated" value="1" />
-                Only up-to-date profiles (<span data-n>{updatedCount}</span>)
+                <span class="opt">Only up-to-date profiles (<span data-n>{updatedCount}</span>)</span>
               </label>
             </details>
 
@@ -246,7 +242,6 @@ const searchText = (s: (typeof speakers)[number]) =>
                   data-expertise={join(s.expertise)}
                   data-formats={join(s.formats)}
                   data-levels={join(s.levels)}
-                  data-availability={join(s.availability)}
                   data-industries={join(s.industries)}
                   data-languages={join(s.languages)}
                   data-country={s.country}
@@ -420,7 +415,7 @@ const searchText = (s: (typeof speakers)[number]) =>
     // On small screens the filters start folded away so the list is visible first.
     if (details && window.matchMedia('(max-width: 960px)').matches) details.open = false;
 
-    const multi = ['expertise', 'formats', 'levels', 'availability', 'years'];
+    const multi = ['expertise', 'formats', 'levels', 'years'];
     const audience = form.querySelector<HTMLInputElement>('#f-audience');
     const audienceValue = form.querySelector<HTMLElement>('[data-audience-value]');
     const audienceSteps: { min: number; label: string }[] = JSON.parse(audience?.dataset.steps ?? '[]');
@@ -478,6 +473,14 @@ const searchText = (s: (typeof speakers)[number]) =>
       const counters = [...form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
         .map((input) => ({ input, n: input.closest('label')?.querySelector<HTMLElement>('[data-n]'), total: 0 }))
         .filter((c) => c.n);
+      // Industry and language options show their number in the option text.
+      const optionCounters = single.flatMap((k) =>
+        [...form.querySelectorAll<HTMLOptionElement>(`select[name="${k}"] option[data-label]`)].map((option) => ({
+          key: k,
+          option,
+          total: 0,
+        })),
+      );
 
       let shown = 0;
       for (const item of items) {
@@ -492,7 +495,11 @@ const searchText = (s: (typeof speakers)[number]) =>
           const [group, matches] = optionTest(c.input);
           if ((ok || failed[0] === group) && matches(item, has)) c.total++;
         }
+        for (const c of optionCounters) {
+          if ((ok || failed[0] === c.key) && has(c.key).includes(c.option.value)) c.total++;
+        }
       }
+      for (const c of optionCounters) c.option.textContent = `${c.option.dataset.label} (${c.total})`;
       for (const c of counters) {
         if (c.n) c.n.textContent = String(c.total);
         c.input.closest('label')?.classList.toggle('none-left', c.total === 0 && !c.input.checked);
