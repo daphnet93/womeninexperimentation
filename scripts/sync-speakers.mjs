@@ -118,7 +118,9 @@ async function main() {
   // Counts only: build logs of a public repository are public, so never print who was left out.
   if (skipped.length) {
     const hiddenCount = skipped.filter((s) => s.endsWith('(on the Hidden tab)')).length;
-    console.log(`  Not shown: ${hiddenCount} on the Hidden tab, ${skipped.length - hiddenCount} without consent.`);
+    const notEligible = skipped.filter((s) => s.endsWith('(not eligible)')).length;
+    const noConsent = skipped.length - hiddenCount - notEligible;
+    console.log(`  Not shown: ${hiddenCount} on the Hidden tab, ${notEligible} not eligible, ${noConsent} without consent.`);
   }
 
   // Photos: start from an empty folder so removed people's photos disappear too.

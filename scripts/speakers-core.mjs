@@ -1,9 +1,10 @@
 /**
  * Turns the rows of the speaker Google Sheet into the public speaker list for the website.
  *
- * Only public fields are copied. Email addresses, gender, ethnicity, the other diversity
- * answers, accessibility needs and the contact preference are never read, so they can't
- * end up on the site.
+ * Only public fields are copied. Email addresses, ethnicity, the other diversity answers,
+ * accessibility needs and the contact preference are never read, so they can't end up on the site.
+ * Gender is read for one thing only: the list is for women and non-binary speakers, so anyone who
+ * answered "Man" (or gave he/him as pronouns) is left out. It is never copied into the output.
  *
  * Used by scripts/sync-speakers.mjs. Kept separate (no network code) so it is easy to test.
  */
@@ -208,6 +209,8 @@ export function buildSpeakers({ form, older = [], hidden = [] }) {
     name: f.find('full name'),
     pronouns: f.find('pronouns'),
     pronounsOther: f.find('if', { after: 'pronouns' }),
+    gender: f.find('gender'),
+    genderOther: f.find('if', { after: 'gender' }),
     jobTitle: f.find('current job title'),
     company: f.find('company', { exact: true }),
     country: f.find('country'),
@@ -234,6 +237,13 @@ export function buildSpeakers({ form, older = [], hidden = [] }) {
     if (col[required] < 0) throw new Error(`Speaker sheet: no "${required}" column found in the form responses tab.`);
   }
 
+  // The list is for women and non-binary speakers. "She/they" or "he/they" stay in; only a plain
+  // "Man" / "Male" answer or "He/him" pronouns leave someone out.
+  const isMan = (row) =>
+    [cell(row, col.gender), cell(row, col.genderOther)].some((g) => /^\s*(man|male)\s*$/i.test(g)) ||
+    /^\s*he\s*\/\s*him\s*$/i.test(cell(row, col.pronouns)) ||
+    /^\s*he\s*\/\s*him\s*$/i.test(cell(row, col.pronounsOther));
+
   const responses = [];
   for (const row of f.rows) {
     const name = clean(cell(row, col.name));
@@ -247,6 +257,13 @@ export function buildSpeakers({ form, older = [], hidden = [] }) {
     const nm = nameKey(name);
     if (isHidden(li, nm)) {
       skipped.push(`${name} (on the Hidden tab)`);
+      continue;
+    }
+    if (isMan(row)) {
+      skipped.push(`${name} (not eligible)`);
+      // Also keep out any older profile of the same person.
+      if (li) hiddenKeys.add(`li:${li}`);
+      if (nm) hiddenKeys.add(`nm:${nm}`);
       continue;
     }
     responses.push({ row, li, nm, updated: parseTimestamp(cell(row, col.timestamp)) ?? '' });
