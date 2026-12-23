@@ -108,7 +108,7 @@ export const formatAudience = (value: string) =>
 /** Short facts for a speaker card, so organisers can compare without opening every profile. */
 export function cardFacts(s: Speaker): string[] {
   const facts: string[] = [];
-  if (s.years) facts.push(`${s.years} years experience`);
+  if (s.years) facts.push(`${s.years} years working in the field`);
   if (s.largestAudience) facts.push(`Largest audience ${formatAudience(s.largestAudience)}`);
   if (s.languages.length > 0) {
     const more = s.languages.length - 3;
@@ -134,7 +134,7 @@ export function speakerDetails(s: Speaker): [string, string][] {
     ['Industries', [...s.industries, ...s.otherIndustries].join(', ')],
     ['Languages', s.languages.join(', ')],
     ['Can speak', s.availability.map((a) => (a === 'Onsite' ? 'On site' : a)).join(' and ')],
-    ['Years of experience', s.years],
+    ['Years working in the field', s.years],
     ['Spoken at conferences before', s.spokenBefore],
     ['Largest audience', s.largestAudience && formatAudience(s.largestAudience)],
   ];
