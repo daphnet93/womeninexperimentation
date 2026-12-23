@@ -385,6 +385,12 @@ export function buildSpeakers({ form, older = [], hidden = [] }) {
   }
 
   // Updated profiles first, then older ones; alphabetical within each.
-  speakers.sort((a, b) => Number(a.older) - Number(b.older) || a.name.localeCompare(b.name, 'en'));
+  // Most recently updated first; older profiles (never updated) at the end, by name.
+  speakers.sort(
+    (a, b) =>
+      Number(a.older) - Number(b.older) ||
+      (b.updated ?? '').localeCompare(a.updated ?? '') ||
+      a.name.localeCompare(b.name, 'en'),
+  );
   return { speakers, photos, skipped };
 }

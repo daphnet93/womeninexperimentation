@@ -12,6 +12,7 @@
  * or writes an empty list, and the speakers page links to the old Airtable list instead.
  * With them, any error stops the build, so the live site keeps its last good version.
  */
+import { websiteIsDead } from './link-check.mjs';
 import { createSign } from 'node:crypto';
 import { mkdir, writeFile, rm, access } from 'node:fs/promises';
 import { buildSpeakers } from './speakers-core.mjs';
@@ -137,12 +138,33 @@ async function main() {
     );
   }
 
+  if (process.env.SPEAKERS_SKIP_LINK_CHECK !== '1') await dropDeadWebsites(speakers);
+
   await writeFile(OUT_JSON, JSON.stringify(speakers, null, 2) + '\n');
   const olderCount = speakers.filter((s) => s.older).length;
   console.log(
     `  ${speakers.length} speakers (${speakers.length - olderCount} updated, ${olderCount} older profiles), ` +
       `${speakers.filter((s) => s.photo).length} photos.`,
   );
+}
+
+/** Drops website links that are clearly dead, so profiles don't send organisers to nowhere. */
+async function dropDeadWebsites(speakers) {
+  const withSite = speakers.filter((s) => s.website);
+  const dropped = [];
+  for (let i = 0; i < withSite.length; i += 8) {
+    await Promise.all(
+      withSite.slice(i, i + 8).map(async (s) => {
+        const reason = await websiteIsDead(s.website).catch(() => false);
+        if (reason) {
+          dropped.push(`${s.slug} (${reason})`);
+          s.website = '';
+        }
+      }),
+    );
+  }
+  // Public names and the reason only: the profile pages are public anyway.
+  console.log(`  Websites: ${withSite.length} checked, ${dropped.length} hidden as dead${dropped.length ? `: ${dropped.join(', ')}` : ''}.`);
 }
 
 main().catch((err) => {

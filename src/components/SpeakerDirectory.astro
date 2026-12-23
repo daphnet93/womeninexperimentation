@@ -521,6 +521,12 @@ const searchText = (s: (typeof speakers)[number]) =>
       if (updatedOnly) params.set('updated', '1');
       const query = params.toString();
       history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
+      // So "All speakers" on a profile can bring back the same filtered list.
+      try {
+        sessionStorage.setItem('speaker-filters', query);
+      } catch {
+        // Storage can be off (private mode); the back link then shows the full list.
+      }
     };
 
     // Restore filters from a shared link.
@@ -862,7 +868,7 @@ const searchText = (s: (typeof speakers)[number]) =>
     text-decoration: underline;
   }
 
-  /* With JavaScript, a click on the card opens the quick view; the name stays a link to the full profile. */
+  /* A click anywhere on the card opens the full profile. The Quick view button sits above that and opens the popup. */
   .quick {
     display: none;
   }
@@ -886,20 +892,6 @@ const searchText = (s: (typeof speakers)[number]) =>
     font-size: 0.85rem;
     font-weight: 700;
     cursor: pointer;
-  }
-
-  :global(.js) .quick::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius);
-  }
-
-  :global(.js) .speaker h3 a::after {
-    content: none;
-  }
-
-  :global(.js) .speaker h3 a {
     position: relative;
     z-index: 1;
   }

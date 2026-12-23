@@ -53,7 +53,7 @@ const description = [role, s.country].filter(Boolean).join(', ');
         )
       }
       <div>
-        <a class="back" href="/speakers/#directory"><span aria-hidden="true">←</span> All speakers</a>
+        <a class="back" href="/speakers/#directory" data-back><span aria-hidden="true">←</span> All speakers</a>
         <h1>{s.name}</h1>
         {s.pronouns && <p class="pronouns">{s.pronouns}</p>}
         {role && <p class="role">{role}</p>}
@@ -354,3 +354,14 @@ const description = [role, s.country].filter(Boolean).join(', ');
     }
   }
 </style>
+
+<script>
+  // Go back to the list with the filters the visitor had set there.
+  try {
+    const query = sessionStorage.getItem('speaker-filters');
+    const back = document.querySelector<HTMLAnchorElement>('[data-back]');
+    if (query && back) back.href = `/speakers/?${query}#directory`;
+  } catch {
+    // Storage can be off; the link keeps going to the full list.
+  }
+</script>
