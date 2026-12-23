@@ -87,20 +87,19 @@ export function audienceSize(s: Speaker): number | undefined {
   return match ? Number(match[0]) : undefined;
 }
 
-/** Steps of the "Largest audience" slider, from no minimum to 1,000 or more. */
-export const audienceSteps = [
-  { min: 0, label: 'Any size' },
-  { min: 50, label: '50 or more' },
-  { min: 100, label: '100 or more' },
-  { min: 300, label: '300 or more' },
-  { min: 1000, label: '1,000 or more' },
-];
-
-/** "Years of professional experience" answers that appear in the list, shortest first ("0-5", "5-10", "10+"). */
-export const yearsOptions = () =>
-  [...new Set(speakers.map((s) => s.years).filter(Boolean))].sort(
-    (a, b) => Number(a.match(/\d+/)?.[0] ?? 0) - Number(b.match(/\d+/)?.[0] ?? 0),
-  );
+/**
+ * What an organiser can look for: a new voice, someone who has spoken at conferences, or both.
+ * New voice: said they haven't spoken at a conference yet, or their largest audience so far is under 100.
+ * Has spoken: said yes to speaking at conferences (older profiles: gave an audience size above 0).
+ * Someone can be both, for example a conference speaker whose audiences have been small so far.
+ */
+export function speakerStage(s: Speaker): ('new' | 'spoken')[] {
+  const size = audienceSize(s);
+  const stage: ('new' | 'spoken')[] = [];
+  if (s.spokenBefore === 'No' || (size !== undefined && size < 100)) stage.push('new');
+  if (s.spokenBefore === 'Yes' || (s.older && size !== undefined && size > 0)) stage.push('spoken');
+  return stage;
+}
 
 /** "301 - 1000" -> "301-1,000", "2000" -> "2,000": tidy for display, same answer. */
 export const formatAudience = (value: string) =>
