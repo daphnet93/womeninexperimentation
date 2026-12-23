@@ -158,7 +158,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                 {regionCounts.map(([r, n], i) => (
                   <label class="check" for={`f-reg-${i}`}>
                     <input id={`f-reg-${i}`} type="checkbox" name="region" value={r} />
-                    {r} ({n})
+                    {r} (<span data-n>{n}</span>)
                   </label>
                 ))}
                 <details class="countries" data-country-details>
@@ -169,7 +169,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                       {list.map(([c, n], i) => (
                         <label class="check" for={`f-cty-${g}-${i}`}>
                           <input id={`f-cty-${g}-${i}`} type="checkbox" name="country" value={c} />
-                          {c} ({n})
+                          {c} (<span data-n>{n}</span>)
                         </label>
                       ))}
                     </fieldset>
@@ -203,7 +203,7 @@ const searchText = (s: (typeof speakers)[number]) =>
                 {noAudienceCount > 0 && (
                   <label class="check" for="f-aud-none">
                     <input id="f-aud-none" type="checkbox" name="noaudience" value="1" />
-                    Also show profiles without an audience size ({noAudienceCount})
+                    Also show profiles without an audience size (<span data-n>{noAudienceCount}</span>)
                   </label>
                 )}
 
@@ -213,13 +213,13 @@ const searchText = (s: (typeof speakers)[number]) =>
                     {years.map(([y, n], i) => (
                       <label class="check" for={`f-yrs-${i}`}>
                         <input id={`f-yrs-${i}`} type="checkbox" name="years" value={y} />
-                        {y} years ({n})
+                        {y} years (<span data-n>{n}</span>)
                       </label>
                     ))}
                     {noYearsCount > 0 && (
                       <label class="check" for="f-yrs-none">
                         <input id="f-yrs-none" type="checkbox" name="years" value="none" />
-                        Not given ({noYearsCount})
+                        Not given (<span data-n>{noYearsCount}</span>)
                       </label>
                     )}
                   </fieldset>
@@ -228,7 +228,7 @@ const searchText = (s: (typeof speakers)[number]) =>
 
               <label class="check updated-only" for="f-updated">
                 <input id="f-updated" type="checkbox" name="updated" value="1" />
-                Only profiles updated since the 2025 refresh ({updatedCount})
+                Only profiles updated since the 2025 refresh (<span data-n>{updatedCount}</span>)
               </label>
             </details>
 
@@ -447,23 +447,55 @@ const searchText = (s: (typeof speakers)[number]) =>
         audience.setAttribute('aria-valuetext', audienceSteps[step]?.label ?? '');
       }
 
+      // Each filter group is tested on its own, so the counts next to the options can leave their own group out.
+      const groupsOf = (item: HTMLElement) => {
+        const has = (key: string) => (item.dataset[key] ?? '').split('|');
+        const tests: Record<string, boolean> = {
+          q: words.every((w) => (item.dataset.search ?? '').includes(w)),
+          place:
+            (placeRegions.length === 0 && placeCountries.length === 0) ||
+            placeRegions.some((r) => has('regions').includes(r)) ||
+            placeCountries.includes(item.dataset.country ?? ''),
+          audience:
+            step === 0 ||
+            (item.dataset.audience === '' ? keepNoAudience : Number(item.dataset.audience) >= minAudience),
+          updated: !updatedOnly || item.dataset.updated === '1',
+        };
+        for (const k of multi) tests[k] = chosen[k].length === 0 || chosen[k].some((v) => has(k).includes(v));
+        for (const k of single) tests[k] = !picked[k] || has(k).includes(picked[k]);
+        return { has, tests };
+      };
+
+      // Which group an option belongs to, and whether a speaker has that option.
+      const optionTest = (input: HTMLInputElement): [string, (item: HTMLElement, has: (k: string) => string[]) => boolean] => {
+        const v = input.value;
+        if (input.name === 'region') return ['place', (_, has) => has('regions').includes(v)];
+        if (input.name === 'country') return ['place', (item) => item.dataset.country === v];
+        if (input.name === 'noaudience') return ['audience', (item) => item.dataset.audience === ''];
+        if (input.name === 'updated') return ['updated', (item) => item.dataset.updated === '1'];
+        return [input.name, (_, has) => has(input.name).includes(v)];
+      };
+      const counters = [...form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+        .map((input) => ({ input, n: input.closest('label')?.querySelector<HTMLElement>('[data-n]'), total: 0 }))
+        .filter((c) => c.n);
+
       let shown = 0;
       for (const item of items) {
-        const has = (key: string) => (item.dataset[key] ?? '').split('|');
-        const ok =
-          words.every((w) => (item.dataset.search ?? '').includes(w)) &&
-          multi.every((k) => chosen[k].length === 0 || chosen[k].some((v) => has(k).includes(v))) &&
-          single.every((k) => !picked[k] || has(k).includes(picked[k])) &&
-          ((placeRegions.length === 0 && placeCountries.length === 0) ||
-            placeRegions.some((r) => has('regions').includes(r)) ||
-            placeCountries.includes(item.dataset.country ?? '')) &&
-          (step === 0 ||
-            (item.dataset.audience === ''
-              ? keepNoAudience
-              : Number(item.dataset.audience) >= minAudience)) &&
-          (!updatedOnly || item.dataset.updated === '1');
+        const { has, tests } = groupsOf(item);
+        const failed = Object.keys(tests).filter((k) => !tests[k]);
+        const ok = failed.length === 0;
         item.hidden = !ok;
         if (ok) shown++;
+        // A speaker counts for an option when every other group lets them through.
+        if (failed.length > 1) continue;
+        for (const c of counters) {
+          const [group, matches] = optionTest(c.input);
+          if ((ok || failed[0] === group) && matches(item, has)) c.total++;
+        }
+      }
+      for (const c of counters) {
+        if (c.n) c.n.textContent = String(c.total);
+        c.input.closest('label')?.classList.toggle('none-left', c.total === 0 && !c.input.checked);
       }
 
       const filtered = shown !== items.length;
@@ -826,6 +858,11 @@ const searchText = (s: (typeof speakers)[number]) =>
   /* With JavaScript, a click on the card opens the quick view; the name stays a link to the full profile. */
   .quick {
     display: none;
+  }
+
+  /* An option that would show nobody with the current filters. Still usable, just quieter. */
+  .check.none-left {
+    color: var(--ink-soft);
   }
 
   :global(.js) .quick {
