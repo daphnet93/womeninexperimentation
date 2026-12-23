@@ -77,3 +77,27 @@ export const updatedLabel = (s: Speaker) =>
 
 /** Short format names for chips: "Keynote (20–40m)" -> "Keynote". */
 export const shortFormat = (f: string) => f.replace(/\s*\(.*\)$/, '');
+
+/**
+ * Largest audience as a number. Form answers are ranges ("301 - 1000") and older profiles have plain numbers
+ * ("250"); a range counts as its low end, so the experience filter never overstates anyone.
+ */
+export function audienceSize(s: Speaker): number | undefined {
+  const match = s.largestAudience.replace(/[,.](?=\d{3})/g, '').match(/\d+/);
+  return match ? Number(match[0]) : undefined;
+}
+
+/** Steps of the "Largest audience" slider, from no minimum to 1,000 or more. */
+export const audienceSteps = [
+  { min: 0, label: 'Any size' },
+  { min: 50, label: '50 or more' },
+  { min: 100, label: '100 or more' },
+  { min: 300, label: '300 or more' },
+  { min: 1000, label: '1,000 or more' },
+];
+
+/** "Years of professional experience" answers that appear in the list, shortest first ("0-5", "5-10", "10+"). */
+export const yearsOptions = () =>
+  [...new Set(speakers.map((s) => s.years).filter(Boolean))].sort(
+    (a, b) => Number(a.match(/\d+/)?.[0] ?? 0) - Number(b.match(/\d+/)?.[0] ?? 0),
+  );

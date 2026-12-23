@@ -12,6 +12,9 @@ import {
   roleLine,
   shortFormat,
   updatedLabel,
+  audienceSize,
+  audienceSteps,
+  yearsOptions,
 } from '../lib/speakers';
 import { links, speakerFormHref } from '../config';
 import { regions, regionsOf } from '../lib/regions';
@@ -38,6 +41,7 @@ const countryGroups = [...regions, 'Other']
   ] as const)
   .filter(([, list]) => list.length > 0);
 const updatedCount = speakers.filter((s) => !s.older).length;
+const years = yearsOptions().map((y) => [y, speakers.filter((s) => s.years === y).length] as const);
 
 const join = (values: string[]) => values.join('|');
 const searchText = (s: (typeof speakers)[number]) =>
@@ -166,6 +170,45 @@ const searchText = (s: (typeof speakers)[number]) =>
                 </details>
               </fieldset>
 
+              <fieldset>
+                <legend>Experience</legend>
+                <label class="range-label" for="f-audience">
+                  Largest audience: <strong data-audience-value>{audienceSteps[0].label}</strong>
+                </label>
+                <input
+                  id="f-audience"
+                  class="range"
+                  type="range"
+                  name="audience"
+                  min="0"
+                  max={audienceSteps.length - 1}
+                  step="1"
+                  value="0"
+                  aria-valuetext={audienceSteps[0].label}
+                  aria-describedby="audience-hint"
+                  data-steps={JSON.stringify(audienceSteps)}
+                />
+                <div class="range-ticks" aria-hidden="true">
+                  <span>Any</span>
+                  {audienceSteps.slice(1).map((a) => (
+                    <span>{a.min.toLocaleString('en-GB')}+</span>
+                  ))}
+                </div>
+                <p class="hint" id="audience-hint">Profiles without an audience size are hidden once you move this.</p>
+
+                {years.length > 0 && (
+                  <fieldset class="sub-fieldset">
+                    <legend>Years in the field</legend>
+                    {years.map(([y, n], i) => (
+                      <label class="check" for={`f-yrs-${i}`}>
+                        <input id={`f-yrs-${i}`} type="checkbox" name="years" value={y} />
+                        {y} years ({n})
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+              </fieldset>
+
               <label class="check updated-only" for="f-updated">
                 <input id="f-updated" type="checkbox" name="updated" value="1" />
                 Only profiles updated since the 2025 refresh ({updatedCount})
@@ -192,6 +235,8 @@ const searchText = (s: (typeof speakers)[number]) =>
                   data-country={s.country}
                   data-regions={join(regionsOf(s.country))}
                   data-updated={s.older ? '0' : '1'}
+                  data-audience={audienceSize(s) ?? ''}
+                  data-years={s.years}
                   data-search={searchText(s)}
                 >
                   <article class:list={['speaker', { older: s.older }]}>
@@ -260,7 +305,10 @@ const searchText = (s: (typeof speakers)[number]) =>
     // On small screens the filters start folded away so the list is visible first.
     if (details && window.matchMedia('(max-width: 960px)').matches) details.open = false;
 
-    const multi = ['expertise', 'formats', 'levels', 'availability'];
+    const multi = ['expertise', 'formats', 'levels', 'availability', 'years'];
+    const audience = form.querySelector<HTMLInputElement>('#f-audience');
+    const audienceValue = form.querySelector<HTMLElement>('[data-audience-value]');
+    const audienceSteps: { min: number; label: string }[] = JSON.parse(audience?.dataset.steps ?? '[]');
     const single = ['industries', 'languages'];
 
     const apply = () => {
@@ -275,6 +323,13 @@ const searchText = (s: (typeof speakers)[number]) =>
       // Regions and countries add up: "Europe" plus "United States" shows speakers in either.
       const placeRegions = data.getAll('region').map(String);
       const placeCountries = data.getAll('country').map(String);
+      const step = Number(data.get('audience') ?? 0) || 0;
+      const minAudience = audienceSteps[step]?.min ?? 0;
+      // Say the chosen step in words, on screen and to screen readers.
+      if (audience && audienceValue) {
+        audienceValue.textContent = audienceSteps[step]?.label ?? '';
+        audience.setAttribute('aria-valuetext', audienceSteps[step]?.label ?? '');
+      }
 
       let shown = 0;
       for (const item of items) {
@@ -286,6 +341,7 @@ const searchText = (s: (typeof speakers)[number]) =>
           ((placeRegions.length === 0 && placeCountries.length === 0) ||
             placeRegions.some((r) => has('regions').includes(r)) ||
             placeCountries.includes(item.dataset.country ?? '')) &&
+          (step === 0 || (item.dataset.audience !== '' && Number(item.dataset.audience) >= minAudience)) &&
           (!updatedOnly || item.dataset.updated === '1');
         item.hidden = !ok;
         if (ok) shown++;
@@ -302,6 +358,7 @@ const searchText = (s: (typeof speakers)[number]) =>
       for (const k of single) if (picked[k]) params.set(k, picked[k]);
       for (const r of placeRegions) params.append('region', r);
       for (const c of placeCountries) params.append('country', c);
+      if (step > 0) params.set('audience', String(step));
       if (updatedOnly) params.set('updated', '1');
       const query = params.toString();
       history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
@@ -399,6 +456,37 @@ const searchText = (s: (typeof speakers)[number]) =>
     font: inherit;
     font-size: 0.95rem;
     color: var(--ink);
+  }
+
+  /* Experience: audience slider and years. */
+  .range-label {
+    display: block;
+    font-size: 0.93rem;
+  }
+
+  .range {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--magenta-text);
+    cursor: pointer;
+  }
+
+  .range-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin: -0.4rem 0 0.4rem;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+  }
+
+  .sub-fieldset {
+    margin-top: 1rem;
+  }
+
+  .sub-fieldset legend {
+    font-size: 0.93rem;
   }
 
   .hint {
