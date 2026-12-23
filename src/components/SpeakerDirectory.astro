@@ -15,6 +15,11 @@ import {
   audienceSize,
   audienceSteps,
   yearsOptions,
+  cardFacts,
+  placeLine,
+  firstName,
+  paragraphs,
+  speakerDetails,
 } from '../lib/speakers';
 import { links, speakerFormHref } from '../config';
 import { regions, regionsOf } from '../lib/regions';
@@ -264,14 +269,112 @@ const searchText = (s: (typeof speakers)[number]) =>
                           ))}
                         </ul>
                       )}
+                      {cardFacts(s).length > 0 && (
+                        <ul class="facts" role="list" aria-label="Speaking details">
+                          {cardFacts(s).map((f) => (
+                            <li>{f}</li>
+                          ))}
+                        </ul>
+                      )}
                       <p class="freshness">
                         {s.older ? 'Older profile, may be out of date' : `Updated ${updatedLabel(s)}`}
                       </p>
+                      <button class="quick" type="button" data-quick={s.slug} aria-haspopup="dialog">
+                        Quick view<span class="sr-only">: {s.name}</span>
+                      </button>
                     </div>
                   </article>
                 </li>
               ))}
             </ul>
+            {/* Quick view: one template per speaker, copied into the dialog when its card's button is pressed. */}
+            {speakers.map((s) => (
+              <template id={`qv-${s.slug}`}>
+                <div class="qv-head">
+                  {s.photo ? (
+                    <img src={s.photo} alt="" width="96" height="96" />
+                  ) : (
+                    <span class="avatar" aria-hidden="true">
+                      {initials(s.name)}
+                    </span>
+                  )}
+                  <div>
+                    <h2 id="qv-title">{s.name}</h2>
+                    {s.pronouns && <p class="qv-soft">{s.pronouns}</p>}
+                    {roleLine(s) && <p class="qv-role">{roleLine(s)}</p>}
+                    {placeLine(s) && <p class="qv-soft">{placeLine(s)}</p>}
+                  </div>
+                </div>
+                <div class="qv-actions">
+                  {s.linkedin && (
+                    <a class="btn btn-primary" href={s.linkedin} target="_blank" rel="noopener">
+                      Contact {firstName(s)} on LinkedIn<span class="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  )}
+                  {s.website && (
+                    <a class="btn btn-ghost" href={s.website} target="_blank" rel="noopener">
+                      Website<span class="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  )}
+                  <a class="btn btn-ghost" href={`/speakers/${s.slug}/`}>
+                    Full profile
+                  </a>
+                </div>
+                <p class="qv-fresh">
+                  {s.older ? 'Older profile, may be out of date' : `Profile updated ${updatedLabel(s)}`}
+                </p>
+                {[...s.expertise, ...s.otherExpertise].length > 0 && (
+                  <>
+                    <h3>Expertise</h3>
+                    <ul class="tags" role="list">
+                      {[...s.expertise, ...s.otherExpertise].map((e) => (
+                        <li>{e}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {speakerDetails(s).length > 0 && (
+                  <dl class="qv-details">
+                    {speakerDetails(s).map(([k, v]) => (
+                      <div>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {s.bio && (
+                  <>
+                    <h3>About {firstName(s)}</h3>
+                    {paragraphs(s.bio).map((t) => (
+                      <p>{t}</p>
+                    ))}
+                  </>
+                )}
+                {s.topics && (
+                  <>
+                    <h3>Talk topics</h3>
+                    <p>{s.topics}</p>
+                  </>
+                )}
+                {s.recentTalks && (
+                  <>
+                    <h3>Recent talks</h3>
+                    <p>{s.recentTalks}</p>
+                  </>
+                )}
+              </template>
+            ))}
+
+            <dialog class="quick-view" data-quick-view aria-labelledby="qv-title">
+              <div class="qv-inner">
+                <button class="qv-close" type="button" data-quick-close>
+                  <span aria-hidden="true">✕</span><span class="sr-only">Close</span>
+                </button>
+                <div data-quick-body></div>
+              </div>
+            </dialog>
+
             <div class="no-results" data-empty hidden>
               <p>No speakers match all of these filters. Try removing one.</p>
             </div>
@@ -384,6 +487,30 @@ const searchText = (s: (typeof speakers)[number]) =>
     form.addEventListener('submit', (e) => e.preventDefault());
     form.addEventListener('reset', () => setTimeout(apply));
     apply();
+  }
+
+  // Quick view: read a profile without leaving the filtered list. Native <dialog> keeps focus inside and
+  // closes with Escape; focus goes back to the card's button afterwards.
+  const quickView = document.querySelector<HTMLDialogElement>('[data-quick-view]');
+  const quickBody = document.querySelector<HTMLElement>('[data-quick-body]');
+  if (quickView && quickBody) {
+    let opener: HTMLElement | null = null;
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-quick]')) {
+      button.addEventListener('click', () => {
+        const template = document.getElementById(`qv-${button.dataset.quick}`);
+        if (!(template instanceof HTMLTemplateElement)) return;
+        quickBody.replaceChildren(template.content.cloneNode(true));
+        opener = button;
+        quickView.showModal();
+        quickView.querySelector<HTMLElement>('.qv-inner')?.scrollTo(0, 0);
+      });
+    }
+    quickView.querySelector('[data-quick-close]')?.addEventListener('click', () => quickView.close());
+    // A click on the dimmed area around the panel closes it too.
+    quickView.addEventListener('click', (e) => {
+      if (e.target === quickView) quickView.close();
+    });
+    quickView.addEventListener('close', () => opener?.focus());
   }
 </script>
 
@@ -679,6 +806,204 @@ const searchText = (s: (typeof speakers)[number]) =>
     text-decoration: underline;
   }
 
+  /* With JavaScript, a click on the card opens the quick view; the name stays a link to the full profile. */
+  .quick {
+    display: none;
+  }
+
+  :global(.js) .quick {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-top: 0.6rem;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  :global(.js) .quick::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+  }
+
+  :global(.js) .speaker h3 a::after {
+    content: none;
+  }
+
+  :global(.js) .speaker h3 a {
+    position: relative;
+    z-index: 1;
+  }
+
+  .quick:hover {
+    border-color: var(--ink);
+  }
+
+  /* Quick view dialog ----------------------------------------------------- */
+  :global(html:has(dialog[open])) {
+    overflow: hidden;
+  }
+
+  .quick-view {
+    width: min(44rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 20px 60px rgba(11, 14, 46, 0.35);
+  }
+
+  .quick-view::backdrop {
+    background: rgba(11, 14, 46, 0.6);
+  }
+
+  .qv-inner {
+    position: relative;
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    padding: clamp(1.25rem, 4vw, 2rem);
+  }
+
+  .qv-close {
+    position: sticky;
+    top: 0;
+    float: right;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -0.5rem -0.5rem 0 0.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    color: var(--ink);
+    font-size: 1.1rem;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  .quick-view :global(.qv-head) {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .quick-view :global(.qv-head img),
+  .quick-view :global(.qv-head .avatar) {
+    flex: none;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 540px) {
+    .quick-view :global(.qv-head img),
+    .quick-view :global(.qv-head .avatar) {
+      width: 64px;
+      height: 64px;
+      font-size: 1.2rem;
+    }
+  }
+
+  .quick-view :global(.qv-head .avatar) {
+    display: grid;
+    place-items: center;
+    background: var(--violet);
+    color: var(--white);
+    font-size: 1.6rem;
+    font-weight: 800;
+  }
+
+  .quick-view :global(h2) {
+    margin: 0 0 0.2rem;
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+  }
+
+  .quick-view :global(h3) {
+    margin: 1.5rem 0 0.4rem;
+    font-size: 1.05rem;
+  }
+
+  .quick-view :global(p) {
+    margin: 0 0 0.6rem;
+    line-height: 1.55;
+  }
+
+  .quick-view :global(.qv-head p) {
+    margin: 0;
+  }
+
+  .quick-view :global(.qv-soft),
+  .quick-view :global(.qv-fresh) {
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+  }
+
+  .quick-view :global(.qv-role) {
+    font-weight: 600;
+  }
+
+  .quick-view :global(.qv-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1.25rem 0 0.6rem;
+  }
+
+  .quick-view :global(.qv-actions .btn) {
+    padding: 0.7rem 1.1rem;
+    font-size: 0.95rem;
+  }
+
+  .quick-view :global(.tags) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .quick-view :global(.tags li) {
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-sm);
+    background: #efe7f7;
+    color: #4f2378;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .quick-view :global(.qv-details) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.75rem 1.5rem;
+    margin: 1.5rem 0 0;
+    padding: 1rem 0 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .quick-view :global(.qv-details dt) {
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .quick-view :global(.qv-details dd) {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+  }
+
   .speaker p {
     margin: 0;
     font-size: 0.9rem;
@@ -691,6 +1016,17 @@ const searchText = (s: (typeof speakers)[number]) =>
   }
 
   .role {
+    color: var(--ink);
+  }
+
+  .facts {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0.75rem 0 0;
+    padding: 0.65rem 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+    font-size: 0.88rem;
     color: var(--ink);
   }
 

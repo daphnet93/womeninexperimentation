@@ -101,3 +101,43 @@ export const yearsOptions = () =>
   [...new Set(speakers.map((s) => s.years).filter(Boolean))].sort(
     (a, b) => Number(a.match(/\d+/)?.[0] ?? 0) - Number(b.match(/\d+/)?.[0] ?? 0),
   );
+
+/** "301 - 1000" -> "301-1,000", "2000" -> "2,000": tidy for display, same answer. */
+export const formatAudience = (value: string) =>
+  value.replace(/\s*-\s*/g, '-').replace(/\d{4,}/g, (n) => Number(n).toLocaleString('en-GB'));
+
+/** Short facts for a speaker card, so organisers can compare without opening every profile. */
+export function cardFacts(s: Speaker): string[] {
+  const facts: string[] = [];
+  if (s.years) facts.push(`${s.years} years experience`);
+  if (s.largestAudience) facts.push(`Largest audience ${formatAudience(s.largestAudience)}`);
+  if (s.languages.length > 0) {
+    const more = s.languages.length - 3;
+    facts.push(s.languages.slice(0, 3).join(', ') + (more > 0 ? ` +${more}` : ''));
+  }
+  const onsite = s.availability.includes('Onsite');
+  const remote = s.availability.includes('Remote');
+  if (onsite || remote) facts.push(onsite && remote ? 'On site and remote' : onsite ? 'On site' : 'Remote only');
+  return facts;
+}
+
+/** First name for "Contact Anna on LinkedIn", skipping a title like "Dr". */
+export const firstName = (s: Speaker) => s.name.replace(/^(dr|drs)\.?\s+/i, '').split(' ')[0];
+
+/** Text split on empty lines, for bios with several paragraphs. */
+export const paragraphs = (text: string) => text.split(/\n\n/).filter(Boolean);
+
+/** The "Speaking details" list, used on the profile page and in the quick view. */
+export function speakerDetails(s: Speaker): [string, string][] {
+  const details: [string, string][] = [
+    ['Formats', s.formats.join(', ')],
+    ['Audience level', s.levels.join(', ')],
+    ['Industries', [...s.industries, ...s.otherIndustries].join(', ')],
+    ['Languages', s.languages.join(', ')],
+    ['Can speak', s.availability.map((a) => (a === 'Onsite' ? 'On site' : a)).join(' and ')],
+    ['Years of experience', s.years],
+    ['Spoken at conferences before', s.spokenBefore],
+    ['Largest audience', s.largestAudience && formatAudience(s.largestAudience)],
+  ];
+  return details.filter((d) => Boolean(d[1]));
+}

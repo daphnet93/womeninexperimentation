@@ -6,7 +6,17 @@
  */
 import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
-import { speakers, type Speaker, initials, roleLine, placeLine, updatedLabel } from '../../lib/speakers';
+import {
+  speakers,
+  type Speaker,
+  initials,
+  roleLine,
+  placeLine,
+  updatedLabel,
+  firstName,
+  paragraphs,
+  speakerDetails,
+} from '../../lib/speakers';
 import { speakerFormHref } from '../../config';
 
 export const getStaticPaths = (() =>
@@ -19,21 +29,9 @@ interface Props {
 const { speaker: s } = Astro.props;
 const role = roleLine(s);
 const place = placeLine(s);
-const firstName = s.name.replace(/^(dr|drs)\.?\s+/i, '').split(' ')[0];
-const paragraphs = (text: string) => text.split(/\n\n/).filter(Boolean);
+const first = firstName(s);
 const expertise = [...s.expertise, ...s.otherExpertise];
-const industries = [...s.industries, ...s.otherIndustries];
-
-const details: [string, string][] = [
-  ['Formats', s.formats.join(', ')],
-  ['Audience level', s.levels.join(', ')],
-  ['Industries', industries.join(', ')],
-  ['Languages', s.languages.join(', ')],
-  ['Can speak', s.availability.map((a) => (a === 'Onsite' ? 'On site' : a)).join(' and ')],
-  ['Years of experience', s.years],
-  ['Spoken at conferences before', s.spokenBefore],
-  ['Largest audience', s.largestAudience],
-].filter((d): d is [string, string] => Boolean(d[1]));
+const details = speakerDetails(s);
 
 const description = [role, s.country].filter(Boolean).join(', ');
 ---
@@ -75,7 +73,7 @@ const description = [role, s.country].filter(Boolean).join(', ');
           {
             s.linkedin && (
               <a class="btn btn-primary" href={s.linkedin} target="_blank" rel="noopener">
-                Contact {firstName} on LinkedIn <span class="arrow" aria-hidden="true">→</span>
+                Contact {first} on LinkedIn <span class="arrow" aria-hidden="true">→</span>
                 <span class="sr-only">(opens in a new tab)</span>
               </a>
             )
@@ -103,7 +101,7 @@ const description = [role, s.country].filter(Boolean).join(', ');
         {
           s.bio && (
             <>
-              <h2>About {firstName}</h2>
+              <h2>About {first}</h2>
               {paragraphs(s.bio).map((p) => (
                 <p>{p}</p>
               ))}
@@ -137,7 +135,7 @@ const description = [role, s.country].filter(Boolean).join(', ');
           s.recording && (
             <p>
               <a class="recording" href={s.recording} target="_blank" rel="noopener">
-                Watch a talk by {firstName}
+                Watch a talk by {first}
                 <span class="sr-only">(opens in a new tab)</span>
               </a>
             </p>
@@ -163,7 +161,7 @@ const description = [role, s.country].filter(Boolean).join(', ');
         }
 
         <div class="update-card">
-          <h2>{s.older ? `Are you ${firstName}?` : 'Is this you?'}</h2>
+          <h2>{s.older ? `Are you ${first}?` : 'Is this you?'}</h2>
           <p>
             {
               s.older
