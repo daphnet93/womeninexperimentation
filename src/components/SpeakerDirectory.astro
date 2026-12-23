@@ -97,9 +97,13 @@ const searchText = (s: (typeof speakers)[number]) =>
                   <span class="opt">Anyone (<span data-n>{speakers.length}</span>)</span>
                 </label>
                 <label class="check" for="f-stage-new">
-                  <input id="f-stage-new" type="radio" name="stage" value="new" />
-                  <span class="opt">A new voice: few or no conference talks yet (<span data-n>{stageCount('new')}</span>)</span>
+                  <input id="f-stage-new" type="radio" name="stage" value="new" aria-describedby="stage-new-hint" />
+                  <span class="opt">A new voice: knows the field, ready for a bigger stage (<span data-n>{stageCount('new')}</span>)</span>
                 </label>
+                <p class="hint stage-hint" id="stage-new-hint">
+                  The know-how is there, the stage time isn't yet. Offering one of them a first conference talk is how
+                  line-ups change.
+                </p>
                 <label class="check" for="f-stage-spoken">
                   <input id="f-stage-spoken" type="radio" name="stage" value="spoken" />
                   <span class="opt">Someone who has spoken at conferences before (<span data-n>{stageCount('spoken')}</span>)</span>
@@ -594,6 +598,11 @@ const searchText = (s: (typeof speakers)[number]) =>
     font: inherit;
     font-size: 0.95rem;
     color: var(--ink);
+  }
+
+  /* Lines up with the option text above it (box width plus gap). */
+  .hint.stage-hint {
+    margin: -0.15rem 0 0.4rem calc(1.1rem + 0.55rem);
   }
 
   .hint {
